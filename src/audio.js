@@ -68,6 +68,7 @@
       this.loadErrors = [];
       this.musicSlots = {};
       this._fadingOutNodes = [];
+      this._cinematicNodes = [];
       this._effectCooldowns = {};
       this._effectsPreloaded = false;
       this._lastWarningTime = 0;
@@ -822,6 +823,122 @@
         },
         400
       );
+    }
+
+    _trackCinematicNode(src, gainNode, expiresAtSec) {
+      this._cinematicNodes.push({ src, gainNode, expiresAt: expiresAtSec });
+      const now = this.ctx ? this.ctx.currentTime : 0;
+      this._cinematicNodes = this._cinematicNodes.filter((item) => item.expiresAt > now);
+    }
+
+    stopCinematicAudio() {
+      const now = this.ctx ? this.ctx.currentTime : 0;
+      for (let i = 0; i < this._cinematicNodes.length; i++) {
+        const item = this._cinematicNodes[i];
+        try {
+          if (item.gainNode && this.ctx) {
+            item.gainNode.gain.cancelScheduledValues(now);
+            item.gainNode.gain.setValueAtTime(0, now);
+            item.gainNode.disconnect();
+          }
+          if (item.src) {
+            if (typeof item.src.stop === 'function') item.src.stop(now);
+            if (typeof item.src.disconnect === 'function') item.src.disconnect();
+          }
+        } catch (_) {}
+      }
+      this._cinematicNodes = [];
+    }
+
+    _spawnCinematicNoise({ duration = 2.4, filterFreq = 500, endFilterFreq = null, filterType = 'bandpass', q = 1.2, gain = 0.08 } = {}) {
+      if (this.muted || this.sfxVolume <= 0.001) return;
+      const ctx = this.ensureContext();
+      if (!ctx || !this.unlocked || ctx.state === 'suspended') return;
+
+      const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.06 * white) / 1.06;
+        data[i] = last * 3.2;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      const now = ctx.currentTime;
+      filter.frequency.setValueAtTime(Math.max(40, filterFreq), now);
+      if (endFilterFreq && endFilterFreq > 40) {
+        filter.frequency.exponentialRampToValueAtTime(endFilterFreq, now + duration);
+      }
+      filter.Q.value = q;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(Math.max(0.001, gain), now + Math.min(0.45, duration * 0.22));
+      g.gain.setValueAtTime(Math.max(0.001, gain), now + Math.max(0.45, duration * 0.7));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(this.masterGain || ctx.destination);
+      src.start(now);
+      src.stop(now + duration + 0.04);
+      this._trackCinematicNode(src, g, now + duration + 0.08);
+    }
+
+    playCinematicWind(duration = 3.2, freq = 420) {
+      this._spawnCinematicNoise({
+        duration,
+        filterFreq: freq,
+        endFilterFreq: freq * 0.72,
+        filterType: 'bandpass',
+        q: 1.8,
+        gain: 0.085,
+      });
+    }
+
+    playCinematicWater(duration = 3.6) {
+      this._spawnCinematicNoise({
+        duration,
+        filterFreq: 1350,
+        endFilterFreq: 1050,
+        filterType: 'bandpass',
+        q: 0.75,
+        gain: 0.065,
+      });
+    }
+
+    playCinematicMachinery(intense = false) {
+      const rate = intense ? 0.14 : 0.24;
+      const base = intense ? 190 : 125;
+      for (let i = 0; i < 4; i++) {
+        this.playTone({ freq: base + i * (intense ? 26 : 12), endFreq: base * 0.75, type: 'triangle', duration: 0.09, gain: 0.09, delay: i * rate });
+      }
+      if (intense) {
+        this._spawnCinematicNoise({ duration: 1.4, filterFreq: 1650, endFilterFreq: 2400, filterType: 'highpass', q: 1.4, gain: 0.07 });
+      }
+    }
+
+    playCinematicFootstep() {
+      this.playTone({ freq: 115, endFreq: 58, type: 'sine', duration: 0.08, gain: 0.1 });
+      this.playNoise({ duration: 0.06, filterFreq: 680, filterType: 'lowpass', gain: 0.045 });
+    }
+
+    playCinematicJournalOpen() {
+      this.playNoise({ duration: 0.24, filterFreq: 1900, filterType: 'bandpass', gain: 0.08 });
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        this.playTone({ freq, type: 'sine', duration: 0.42, gain: 0.085, delay: 0.08 + idx * 0.09 });
+      });
+    }
+
+    playCinematicMagicSpark() {
+      [587.33, 739.99, 880, 1174.66].forEach((freq, idx) => {
+        this.playTone({ freq, type: 'sine', duration: 0.55, gain: 0.08, delay: idx * 0.11 });
+      });
     }
 
     getDiagnostics() {

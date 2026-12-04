@@ -24,6 +24,7 @@
       this.stateRef = {
         unlockedLevel: saved.unlockedLevel,
         completedUpTo: saved.completedUpTo,
+        storyIntroSeen: Boolean(saved.storyIntroSeen),
         introLevelId: 1,
         settingsReturnState: Physics.GAME_STATES.MENU,
         settingsTab: 0,
@@ -49,6 +50,13 @@
       }
 
       this.engine = new ns.GameEngine(canvas, this.stateRef, this.particles, this.audio);
+      if (saved.storyIntroSeen) {
+        this.engine.introTimer = this.engine.introDuration;
+      }
+      this.engine.onStoryComplete = () => {
+        this.stateRef.storyIntroSeen = true;
+        this.saveProgress();
+      };
       if (saved.settings && typeof saved.settings.shakeEnabled === 'boolean') {
         this.engine.shakeEnabled = saved.settings.shakeEnabled;
       }
@@ -67,12 +75,13 @@
                 typeof parsed.completedUpTo === 'number'
                   ? Math.max(0, Math.min(Levels.TOTAL_LEVELS, parsed.completedUpTo))
                   : Math.max(0, unlockedLevel - 1);
-              return { unlockedLevel, completedUpTo, settings: parsed.settings || null };
+              const storyIntroSeen = Boolean(parsed.storyIntroSeen);
+              return { unlockedLevel, completedUpTo, storyIntroSeen, settings: parsed.settings || null };
             }
           }
         }
       } catch (_) {}
-      return { unlockedLevel: 1, completedUpTo: 0, settings: null };
+      return { unlockedLevel: 1, completedUpTo: 0, storyIntroSeen: false, settings: null };
     }
 
     saveProgress() {
@@ -83,6 +92,7 @@
             JSON.stringify({
               unlockedLevel: this.stateRef.unlockedLevel,
               completedUpTo: this.stateRef.completedUpTo || 0,
+              storyIntroSeen: Boolean(this.stateRef.storyIntroSeen),
               settings: {
                 musicVolume: typeof this.audio.musicVolume === 'number' ? this.audio.musicVolume : 0.65,
                 musicEnabled: typeof this.audio.musicEnabled === 'boolean' ? this.audio.musicEnabled : true,
@@ -153,6 +163,7 @@
 
     openMenu() {
       this.engine.heldFlowDir = 0;
+      this.engine.introTimer = this.engine.introDuration;
       this.stateRef.state.gameState = Physics.GAME_STATES.MENU;
     }
 
@@ -206,6 +217,32 @@
           if (this.engine.triggerTransition) this.engine.triggerTransition();
           this.audio.playClick();
           this.openMenu();
+          break;
+        case 'SKIP_STORY_INTRO':
+          if (this.audio && typeof this.audio.stopCinematicAudio === 'function') {
+            this.audio.stopCinematicAudio();
+          }
+          this.stateRef.storyIntroSeen = true;
+          this.saveProgress();
+          this.engine.introTimer = this.engine.introDuration;
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.audio.playClick();
+          state.gameState = Physics.GAME_STATES.MENU;
+          break;
+        case 'ADVANCE_STORY_SCENE':
+          if (this.engine && this.engine.storyIntro) {
+            const done = this.engine.storyIntro.advanceScene(this.audio);
+            if (done) {
+              this.handleAction('SKIP_STORY_INTRO');
+            }
+          }
+          break;
+        case 'REPLAY_STORY_INTRO':
+          this.engine.heldFlowDir = 0;
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          if (this.engine.storyIntro) this.engine.storyIntro.reset(this.audio);
+          this.audio.playClick();
+          state.gameState = Physics.GAME_STATES.STORY_INTRO;
           break;
         case 'OPEN_INSTRUCTIONS':
           this.engine.heldFlowDir = 0;

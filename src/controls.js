@@ -43,6 +43,16 @@
         return;
       }
 
+      if (state.gameState === Physics.GAME_STATES.STORY_INTRO) {
+        if (code === 'Escape') {
+          controller.handleAction('SKIP_STORY_INTRO');
+        } else if (code === 'Space' || code === 'Enter' || code === 'ArrowRight') {
+          e.preventDefault();
+          controller.handleAction('ADVANCE_STORY_SCENE');
+        }
+        return;
+      }
+
       if (['ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
         e.preventDefault();
       }
@@ -137,6 +147,16 @@
 
       if (engine && typeof engine.isIntroPlaying === 'function' && engine.isIntroPlaying()) {
         engine.skipIntro();
+        return;
+      }
+
+      if (state.gameState === Physics.GAME_STATES.STORY_INTRO) {
+        if (code === 'Escape') {
+          controller.handleAction('SKIP_STORY_INTRO');
+        } else if (code === 'Space' || code === 'Enter' || code === 'ArrowRight') {
+          e.preventDefault();
+          controller.handleAction('ADVANCE_STORY_SCENE');
+        }
         return;
       }
 

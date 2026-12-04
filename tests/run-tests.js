@@ -359,6 +359,7 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
   // Render every screen state
   const screens = [
     Physics.GAME_STATES.MENU,
+    Physics.GAME_STATES.STORY_INTRO,
     Physics.GAME_STATES.INSTRUCTIONS,
     Physics.GAME_STATES.SETTINGS,
     Physics.GAME_STATES.LEVEL_SELECT,
@@ -508,6 +509,123 @@ test('AudioManager: all 5 level MP3s & 8 SFX MP3s exist, level-only music routin
   const missing = await am.loadAudioBuffer('sfx:missing', 'assets/sounds/effects/nonexistent-sfx.mp3');
   assert.strictEqual(missing, null, 'Missing SFX fails gracefully returning null');
   assert.ok(errors.length >= 1 && am.loadErrors.length >= 1, 'Missing SFX logs explicit error');
+});
+
+// 13. Story Flashback ("The Lost Kingdom's Memory") 5-Scene Flow & Persistence Test
+test("StoryIntro: 5-scene flashback plays on first launch, skip/replay work, progression preserved", () => {
+  require('../src/story-intro.js');
+  const { GameController, STORAGE_KEY } = require('../src/game.js');
+  const Screens = require('../src/screens.js');
+
+  const store = {};
+  global.localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => {
+      store[k] = String(v);
+    },
+    removeItem: (k) => {
+      delete store[k];
+    },
+  };
+
+  // Pre-seed existing unlocked progression WITHOUT storyIntroSeen
+  store[STORAGE_KEY] = JSON.stringify({ unlockedLevel: 3, completedUpTo: 2 });
+
+  const noop = () => {};
+  const grad = { addColorStop: noop };
+  const checkArgs = (name, args) => {
+    for (const a of args) {
+      if (typeof a === 'number' && Number.isNaN(a)) {
+        throw new Error(`NaN argument in StoryIntro ctx.${name}`);
+      }
+    }
+  };
+  const mockCtx = {
+    save: noop,
+    restore: noop,
+    translate: (...a) => checkArgs('translate', a),
+    rotate: (...a) => checkArgs('rotate', a),
+    scale: (...a) => checkArgs('scale', a),
+    beginPath: noop,
+    closePath: noop,
+    moveTo: (...a) => checkArgs('moveTo', a),
+    lineTo: (...a) => checkArgs('lineTo', a),
+    arc: (...a) => checkArgs('arc', a),
+    arcTo: (...a) => checkArgs('arcTo', a),
+    clip: noop,
+    setLineDash: noop,
+    ellipse: (...a) => checkArgs('ellipse', a),
+    quadraticCurveTo: (...a) => checkArgs('quadraticCurveTo', a),
+    fillRect: (...a) => checkArgs('fillRect', a),
+    strokeRect: (...a) => checkArgs('strokeRect', a),
+    fill: noop,
+    stroke: noop,
+    fillText: (t, x, y) => checkArgs('fillText', [x, y]),
+    measureText: (t) => ({ width: String(t || '').length * 7 }),
+    createLinearGradient: () => grad,
+    createRadialGradient: () => grad,
+  };
+  const mockCanvas = {
+    width: 1280,
+    height: 720,
+    getContext: () => mockCtx,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }),
+    addEventListener: noop,
+    removeEventListener: noop,
+  };
+  global.addEventListener = global.addEventListener || noop;
+  global.removeEventListener = global.removeEventListener || noop;
+
+  const ctrl = new GameController(mockCanvas);
+  assert.strictEqual(ctrl.stateRef.storyIntroSeen, false);
+  assert.strictEqual(ctrl.stateRef.unlockedLevel, 3, 'Existing progression loaded');
+
+  // Opening skip on first launch transitions into Story Flashback (Scene 1 of 5)
+  ctrl.engine.skipIntro();
+  assert.strictEqual(ctrl.stateRef.state.gameState, Physics.GAME_STATES.STORY_INTRO);
+  assert.strictEqual(ctrl.engine.storyIntro.sceneIndex, 0);
+
+  // Render & step all 5 scenes cleanly with no background music
+  const StoryIntroModule = require('../src/story-intro.js');
+  assert.strictEqual(StoryIntroModule.SCENES.length, 5);
+  assert.ok(StoryIntroModule.SCENES[0].narration.includes('The Eternal Geyser'));
+  assert.ok(StoryIntroModule.SCENES[4].narration.includes('and the journey begins'));
+  for (let i = 0; i < 5; i++) {
+    assert.strictEqual(ctrl.engine.storyIntro.sceneIndex, i);
+    ctrl.engine.update(1.5);
+    ctrl.engine.render();
+    ctrl.engine.update(3.0);
+    ctrl.engine.render();
+    ctrl.engine.update(3.8);
+    ctrl.engine.render();
+    assert.strictEqual(ctrl.audio.currentTrackKey, null, 'No background music during Story Intro');
+    if (i < 4) {
+      ctrl.handleAction('ADVANCE_STORY_SCENE');
+    }
+  }
+
+  // Final scene completion returns to MENU and marks storyIntroSeen=true without resetting progress
+  ctrl.handleAction('ADVANCE_STORY_SCENE');
+  assert.strictEqual(ctrl.stateRef.state.gameState, Physics.GAME_STATES.MENU);
+  assert.strictEqual(ctrl.stateRef.storyIntroSeen, true);
+  assert.strictEqual(ctrl.stateRef.unlockedLevel, 3, 'Progression preserved after story intro');
+  assert.strictEqual(ctrl.stateRef.completedUpTo, 2);
+
+  // Subsequent launch sees storyIntroSeen=true and goes directly to Main Menu (not Opening or Flashback)
+  const ctrl2 = new GameController(mockCanvas);
+  assert.strictEqual(ctrl2.stateRef.storyIntroSeen, true);
+  assert.strictEqual(ctrl2.stateRef.state.gameState, Physics.GAME_STATES.MENU);
+  assert.strictEqual(ctrl2.engine.isIntroPlaying(), false, 'Second launch goes straight to Main Menu');
+
+  // Manual Replay restarts Scene 1 and Skip returns cleanly to MENU
+  ctrl2.handleAction('REPLAY_STORY_INTRO');
+  assert.strictEqual(ctrl2.stateRef.state.gameState, Physics.GAME_STATES.STORY_INTRO);
+  assert.strictEqual(ctrl2.engine.storyIntro.sceneIndex, 0);
+  const hitboxes = Screens.getHitboxes(ctrl2.stateRef.state, ctrl2.stateRef);
+  assert.ok(hitboxes.some((b) => b.action === 'SKIP_STORY_INTRO'), 'Skip Intro hitbox exposed');
+  ctrl2.handleAction('SKIP_STORY_INTRO');
+  assert.strictEqual(ctrl2.stateRef.state.gameState, Physics.GAME_STATES.MENU);
+  assert.strictEqual(ctrl2.stateRef.unlockedLevel, 3, 'Replay/Skip never alters unlockedLevel');
 });
 
 (async () => {

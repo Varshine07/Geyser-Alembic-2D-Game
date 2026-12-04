@@ -345,7 +345,11 @@
       boxes.push({ id: 'menu_levels', action: 'OPEN_LEVEL_SELECT', x: 695, y: 352, width: 340, height: 56 });
       boxes.push({ id: 'menu_instructions', action: 'OPEN_INSTRUCTIONS', x: 695, y: 422, width: 340, height: 56 });
       boxes.push({ id: 'menu_settings', action: 'OPEN_SETTINGS', x: 695, y: 492, width: 340, height: 56 });
+      boxes.push({ id: 'menu_story_intro', action: 'REPLAY_STORY_INTRO', x: 24, y: 658, width: 158, height: 38 });
       boxes.push({ id: 'menu_credits', action: 'OPEN_CREDITS', x: 1126, y: 658, width: 130, height: 38 });
+    } else if (gs === Physics.GAME_STATES.STORY_INTRO) {
+      boxes.push({ id: 'story_skip', action: 'SKIP_STORY_INTRO', x: 1106, y: 22, width: 150, height: 42 });
+      boxes.push({ id: 'story_next', action: 'ADVANCE_STORY_SCENE', x: 1116, y: 644, width: 140, height: 42 });
     } else if (gs === Physics.GAME_STATES.LEVEL_INTRO) {
       const lvlId = (stateRef && stateRef.introLevelId) || 1;
       boxes.push({ id: 'intro_start', action: 'START_LEVEL', payload: lvlId, x: 825, y: 572, width: 270, height: 58 });
@@ -379,15 +383,16 @@
         boxes.push({ id: 'slider_anim', action: 'SET_ANIM_INTENSITY', isSlider: true, x: 685, y: 438, width: 295, height: 32 });
         boxes.push({ id: 'toggle_shake_icon', action: 'TOGGLE_SHAKE', x: 998, y: 436, width: 42, height: 36 });
       } else if (tab === 2) {
-        boxes.push({ id: 'set_shake', action: 'TOGGLE_SHAKE', x: 565, y: 320, width: 465, height: 50 });
+        boxes.push({ id: 'set_replay_story', action: 'REPLAY_STORY_INTRO', x: 565, y: 280, width: 465, height: 48 });
+        boxes.push({ id: 'set_shake', action: 'TOGGLE_SHAKE', x: 565, y: 344, width: 465, height: 48 });
         boxes.push({
           id: 'set_reset',
           action: 'RESET_PROGRESS',
           payload: unlockedLevel,
           x: 565,
-          y: 392,
+          y: 408,
           width: 465,
-          height: 50,
+          height: 48,
         });
       }
 
@@ -521,7 +526,8 @@
     drawOrnateButton(ctx, engine, 695, 422, 340, 56, 'How to Play', 'navy');
     drawOrnateButton(ctx, engine, 695, 492, 340, 56, 'Settings', 'navy');
 
-    // Discreet Credits link bottom-right
+    // Replay Story Intro & Discreet Credits link bottom corners
+    drawOrnateButton(ctx, engine, 24, 658, 158, 38, 'Story Intro', 'gold');
     drawOrnateButton(ctx, engine, 1126, 658, 130, 38, 'Credits', 'navy');
   }
 
@@ -790,9 +796,19 @@
         ctx,
         engine,
         565,
-        320,
+        280,
         465,
-        50,
+        48,
+        "Replay Story Intro: The Lost Kingdom's Memory",
+        'gold'
+      );
+      drawOrnateButton(
+        ctx,
+        engine,
+        565,
+        344,
+        465,
+        48,
         `Eruption Screen Shake: ${engine.shakeEnabled ? 'ON' : 'OFF'}`,
         engine.shakeEnabled ? 'primary' : 'navy'
       );
@@ -800,9 +816,9 @@
         ctx,
         engine,
         565,
-        392,
+        408,
         465,
-        50,
+        48,
         `Reset Saved Progress (${unlockedLevel}/5 Discovered)`,
         'navy'
       );

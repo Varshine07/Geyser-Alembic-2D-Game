@@ -12,6 +12,10 @@
     ? { WorldMap: ns.WorldMap, REGIONS: ns.WORLD_MAP_NODES }
     : (typeof require === 'function' ? require('./worldmap.js') : null);
   const WorldMap = WorldMapModule ? WorldMapModule.WorldMap : null;
+  const StoryIntroModule = ns.StoryIntro
+    ? { StoryIntro: ns.StoryIntro }
+    : (typeof require === 'function' ? require('./story-intro.js') : null);
+  const StoryIntro = StoryIntroModule ? StoryIntroModule.StoryIntro : null;
   const Screens = ns.Screens || (typeof require === 'function' ? require('./screens.js') : null);
 
   const LOGICAL_WIDTH = 1280;
@@ -82,6 +86,8 @@
       this.audio = audioEngine;
       this.aerin = AerinCharacter ? new AerinCharacter() : null;
       this.worldMap = WorldMap ? new WorldMap() : null;
+      this.storyIntro = StoryIntro ? new StoryIntro() : null;
+      this.onStoryComplete = null;
       this.rafId = null;
       this.lastTimestamp = 0;
       this.visualTime = 0;
@@ -110,7 +116,36 @@
 
     skipIntro() {
       this.introTimer = this.introDuration;
-      this.transitionAlpha = 0.45;
+      this.transitionAlpha = 0.55;
+      const state = this.stateRef && this.stateRef.state;
+      if (
+        state &&
+        state.gameState === Physics.GAME_STATES.MENU &&
+        this.stateRef &&
+        !this.stateRef.storyIntroSeen &&
+        this.storyIntro
+      ) {
+        this.storyIntro.reset(this.audio);
+        state.gameState = Physics.GAME_STATES.STORY_INTRO;
+      }
+    }
+
+    completeStoryIntro() {
+      const state = this.stateRef && this.stateRef.state;
+      if (this.audio && typeof this.audio.stopCinematicAudio === 'function') {
+        this.audio.stopCinematicAudio();
+      }
+      if (this.stateRef) {
+        this.stateRef.storyIntroSeen = true;
+      }
+      if (typeof this.onStoryComplete === 'function') {
+        this.onStoryComplete();
+      }
+      this.introTimer = this.introDuration;
+      this.transitionAlpha = 0.72;
+      if (state) {
+        state.gameState = Physics.GAME_STATES.MENU;
+      }
     }
 
     triggerTransition() {
@@ -145,6 +180,16 @@
       this.visualTime += dt;
       if (state.gameState === Physics.GAME_STATES.MENU && this.introTimer < this.introDuration) {
         this.introTimer = Math.min(this.introDuration, this.introTimer + dt);
+        if (this.introTimer >= this.introDuration && !this.stateRef.storyIntroSeen && this.storyIntro) {
+          this.storyIntro.reset(this.audio);
+          state.gameState = Physics.GAME_STATES.STORY_INTRO;
+          this.transitionAlpha = 0.65;
+        }
+      } else if (state.gameState === Physics.GAME_STATES.STORY_INTRO && this.storyIntro) {
+        const storyDone = this.storyIntro.update(dt, this.audio);
+        if (storyDone) {
+          this.completeStoryIntro();
+        }
       }
       if (this.transitionAlpha > 0) {
         this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 1.8);
@@ -245,11 +290,20 @@
             );
             try {
               if (typeof localStorage !== 'undefined') {
+                const key = 'g1031_geyser_alembic_progress_v1';
+                let existing = {};
+                try {
+                  existing = JSON.parse(localStorage.getItem(key) || '{}') || {};
+                } catch (_) {
+                  existing = {};
+                }
                 localStorage.setItem(
-                  'g1031_geyser_alembic_progress_v1',
+                  key,
                   JSON.stringify({
+                    ...existing,
                     unlockedLevel: this.stateRef.unlockedLevel,
                     completedUpTo: this.stateRef.completedUpTo,
+                    storyIntroSeen: Boolean(this.stateRef.storyIntroSeen || existing.storyIntroSeen),
                   })
                 );
               }
@@ -359,7 +413,10 @@
       const time = this.visualTime;
       const px = clamp(((this.pointerX - 640) / 640) * -10, -10, 10);
 
-      if (state && state.gameState === Physics.GAME_STATES.MENU && this.introTimer < this.introDuration) {
+      if (
+        (state && state.gameState === Physics.GAME_STATES.MENU && this.introTimer < this.introDuration) ||
+        (state && state.gameState === Physics.GAME_STATES.STORY_INTRO)
+      ) {
         ctx.fillStyle = '#070c16';
         ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
         return;
@@ -571,8 +628,14 @@
       const gs = state.gameState;
       const unlockedLevel = this.stateRef.unlockedLevel;
 
+      if (gs === Physics.GAME_STATES.STORY_INTRO && this.storyIntro) {
+        this.storyIntro.render(ctx, this, Screens);
+        return;
+      }
+
       if (
         gs !== Physics.GAME_STATES.MENU &&
+        gs !== Physics.GAME_STATES.STORY_INTRO &&
         gs !== Physics.GAME_STATES.LEVEL_SELECT &&
         gs !== Physics.GAME_STATES.LEVEL_INTRO &&
         gs !== Physics.GAME_STATES.VICTORY &&
