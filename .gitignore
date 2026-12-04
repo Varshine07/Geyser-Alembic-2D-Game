@@ -1,0 +1,18 @@
+# OS and Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.swp
+*.swo
+
+# Node / Test artifacts
+node_modules/
+npm-debug.log*
+coverage/
+.nyc_output/
+
+# Temporary logs
+*.log
+temp/
+tmp/
