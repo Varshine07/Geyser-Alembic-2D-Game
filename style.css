@@ -1,0 +1,69 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-abyss: #0b121c;
+  --bg-basalt: #131f2e;
+  --brass-dark: #4f3a21;
+  --brass-mid: #b38343;
+  --brass-glow: #e7be74;
+  --steam-cyan: #5ce1e6;
+  --elixir-violet: #b66dff;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.14), transparent 42%),
+    radial-gradient(circle at 82% 85%, rgba(182, 109, 255, 0.16), transparent 44%),
+    linear-gradient(160deg, var(--bg-abyss) 0%, var(--bg-basalt) 100%);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #e8f1f8;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.viewport {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+.stage-frame {
+  position: relative;
+  width: min(100%, calc((100vh - 20px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  max-width: 1520px;
+  border-radius: 14px;
+  padding: 4px;
+  background: linear-gradient(135deg, var(--brass-glow) 0%, var(--brass-mid) 38%, var(--brass-dark) 100%);
+  box-shadow:
+    0 20px 54px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(92, 225, 230, 0.12),
+    inset 0 1px 0 rgba(255, 248, 225, 0.35);
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: #0e1a26;
+  cursor: pointer;
+  outline: none;
+}
+
+#gameCanvas:focus-visible {
+  box-shadow: 0 0 0 3px rgba(92, 225, 230, 0.75);
+}
