@@ -24,6 +24,10 @@
       this.stateRef = {
         unlockedLevel: saved.unlockedLevel,
         completedUpTo: saved.completedUpTo,
+        introLevelId: 1,
+        settingsReturnState: Physics.GAME_STATES.MENU,
+        settingsTab: 0,
+        animIntensity: saved.settings ? saved.settings.animIntensity : 0.85,
         state: Physics.createLevelState(1, {
           gameState: Physics.GAME_STATES.MENU,
           score: 0,
@@ -31,7 +35,17 @@
         }),
       };
 
+      if (saved.settings) {
+        if (typeof saved.settings.sfxVolume === 'number') this.audio.setSfxVolume(saved.settings.sfxVolume);
+        if (typeof saved.settings.musicVolume === 'number') this.audio.setMusicVolume(saved.settings.musicVolume);
+        if (typeof saved.settings.muted === 'boolean') this.audio.muted = saved.settings.muted;
+        if (typeof saved.settings.musicEnabled === 'boolean') this.audio.musicEnabled = saved.settings.musicEnabled;
+      }
+
       this.engine = new ns.GameEngine(canvas, this.stateRef, this.particles, this.audio);
+      if (saved.settings && typeof saved.settings.shakeEnabled === 'boolean') {
+        this.engine.shakeEnabled = saved.settings.shakeEnabled;
+      }
       this.detachControls = Controls.attachControls(canvas, this, this.engine);
     }
 
@@ -47,12 +61,12 @@
                 typeof parsed.completedUpTo === 'number'
                   ? Math.max(0, Math.min(Levels.TOTAL_LEVELS, parsed.completedUpTo))
                   : Math.max(0, unlockedLevel - 1);
-              return { unlockedLevel, completedUpTo };
+              return { unlockedLevel, completedUpTo, settings: parsed.settings || null };
             }
           }
         }
       } catch (_) {}
-      return { unlockedLevel: 1, completedUpTo: 0 };
+      return { unlockedLevel: 1, completedUpTo: 0, settings: null };
     }
 
     saveProgress() {
@@ -63,6 +77,14 @@
             JSON.stringify({
               unlockedLevel: this.stateRef.unlockedLevel,
               completedUpTo: this.stateRef.completedUpTo || 0,
+              settings: {
+                sfxVolume: this.audio.sfxVolume,
+                musicVolume: this.audio.musicVolume,
+                muted: this.audio.muted,
+                musicEnabled: this.audio.musicEnabled,
+                animIntensity: this.stateRef.animIntensity,
+                shakeEnabled: this.engine ? this.engine.shakeEnabled : true,
+              },
             })
           );
         }
@@ -151,6 +173,15 @@
         case 'START_CAMPAIGN':
           this.startLevel(1, true);
           break;
+        case 'OPEN_LEVEL_INTRO': {
+          const lvl = Math.max(1, Math.min(Levels.TOTAL_LEVELS, Number(payload) || 1));
+          this.engine.heldFlowDir = 0;
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.stateRef.introLevelId = lvl;
+          this.audio.playClick();
+          state.gameState = Physics.GAME_STATES.LEVEL_INTRO;
+          break;
+        }
         case 'START_LEVEL':
           this.startLevel(payload, state.gameState === Physics.GAME_STATES.VICTORY);
           break;
@@ -179,8 +210,53 @@
         case 'OPEN_SETTINGS':
           this.engine.heldFlowDir = 0;
           if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.stateRef.settingsReturnState =
+            state.gameState === Physics.GAME_STATES.PAUSED ? Physics.GAME_STATES.PAUSED : Physics.GAME_STATES.MENU;
           this.audio.playClick();
           state.gameState = Physics.GAME_STATES.SETTINGS;
+          break;
+        case 'CLOSE_SETTINGS':
+        case 'APPLY_SETTINGS':
+          this.saveProgress();
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.audio.playClick();
+          state.gameState = this.stateRef.settingsReturnState || Physics.GAME_STATES.MENU;
+          break;
+        case 'DEFAULT_SETTINGS':
+          this.audio.resetDefaults();
+          this.stateRef.animIntensity = 0.85;
+          this.engine.shakeEnabled = true;
+          this.saveProgress();
+          this.audio.playClick();
+          break;
+        case 'SET_SETTINGS_TAB':
+          this.stateRef.settingsTab = Math.max(0, Math.min(3, Number(payload) || 0));
+          this.audio.playClick();
+          break;
+        case 'SET_SFX_VOLUME':
+          this.audio.setSfxVolume(payload);
+          this.saveProgress();
+          break;
+        case 'SET_MUSIC_VOLUME':
+          this.audio.setMusicVolume(payload);
+          this.saveProgress();
+          break;
+        case 'SET_ANIM_INTENSITY': {
+          const val = Math.max(0, Math.min(1, Number(payload)));
+          this.stateRef.animIntensity = val;
+          this.engine.shakeEnabled = val > 0.2;
+          this.saveProgress();
+          break;
+        }
+        case 'OPEN_CREDITS':
+          this.engine.heldFlowDir = 0;
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.audio.playClick();
+          state.gameState = Physics.GAME_STATES.CREDITS;
+          break;
+        case 'SKIP_INTRO':
+          this.engine.skipIntro();
+          this.audio.playClick();
           break;
         case 'OPEN_LEVEL_SELECT':
           if (this.engine.triggerTransition) this.engine.triggerTransition();
@@ -189,14 +265,18 @@
           break;
         case 'TOGGLE_MUTE':
           this.audio.toggleMute();
+          this.saveProgress();
           this.audio.playClick();
           break;
         case 'TOGGLE_MUSIC':
           this.audio.toggleMusic();
+          this.saveProgress();
           this.audio.playClick();
           break;
         case 'TOGGLE_SHAKE':
           this.engine.shakeEnabled = !this.engine.shakeEnabled;
+          this.stateRef.animIntensity = this.engine.shakeEnabled ? 0.85 : 0;
+          this.saveProgress();
           this.audio.playClick();
           break;
         case 'RESET_PROGRESS':

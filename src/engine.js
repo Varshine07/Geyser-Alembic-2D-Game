@@ -12,12 +12,14 @@
     ? { WorldMap: ns.WorldMap, REGIONS: ns.WORLD_MAP_NODES }
     : (typeof require === 'function' ? require('./worldmap.js') : null);
   const WorldMap = WorldMapModule ? WorldMapModule.WorldMap : null;
+  const Screens = ns.Screens || (typeof require === 'function' ? require('./screens.js') : null);
 
   const LOGICAL_WIDTH = 1280;
   const LOGICAL_HEIGHT = 720;
   const clamp = Collision.clamp;
 
   const BG_SOURCES = {
+    citadel: 'assets/backgrounds/kingdom-citadel.png',
     emerald: 'assets/backgrounds/emerald-springs.png',
     crystal: 'assets/backgrounds/crystal-caverns.png',
     inferno: 'assets/backgrounds/inferno-basin.png',
@@ -26,11 +28,11 @@
   };
 
   const WORLD_MAP_NODES = WorldMapModule && WorldMapModule.REGIONS ? WorldMapModule.REGIONS : [
-    { id: 1, x: 206, y: 446, accent: '#34d399', theme: 'emerald' },
-    { id: 2, x: 424, y: 282, accent: '#22d3ee', theme: 'crystal' },
-    { id: 3, x: 642, y: 444, accent: '#fb923c', theme: 'inferno' },
-    { id: 4, x: 868, y: 266, accent: '#fbbf24', theme: 'works' },
-    { id: 5, x: 1085, y: 392, accent: '#fde047', theme: 'eternal' },
+    { id: 1, x: 186, y: 532, accent: '#34d399', theme: 'emerald' },
+    { id: 2, x: 384, y: 306, accent: '#22d3ee', theme: 'crystal' },
+    { id: 3, x: 645, y: 516, accent: '#fb923c', theme: 'inferno' },
+    { id: 4, x: 906, y: 288, accent: '#fbbf24', theme: 'works' },
+    { id: 5, x: 1128, y: 522, accent: '#fde047', theme: 'eternal' },
   ];
 
   function loadImage(src) {
@@ -43,59 +45,32 @@
   /**
    * Computes clickable UI hitboxes for all non-gameplay screens.
    */
-  function getScreenHitboxes(state, unlockedLevel) {
+  function getScreenHitboxes(state, unlockedLevel, stateRef = null) {
     const gs = state.gameState;
-    const boxes = [];
-
-    if (gs === Physics.GAME_STATES.MENU) {
-      boxes.push({ id: 'menu_play', action: 'START_CAMPAIGN', x: 750, y: 292, width: 350, height: 58 });
-      boxes.push({ id: 'menu_levels', action: 'OPEN_LEVEL_SELECT', x: 750, y: 366, width: 350, height: 52 });
-      boxes.push({ id: 'menu_instructions', action: 'OPEN_INSTRUCTIONS', x: 750, y: 434, width: 168, height: 48 });
-      boxes.push({ id: 'menu_settings', action: 'OPEN_SETTINGS', x: 932, y: 434, width: 168, height: 48 });
-    } else if (gs === Physics.GAME_STATES.INSTRUCTIONS) {
-      boxes.push({ id: 'inst_play', action: 'START_CAMPAIGN', x: 440, y: 582, width: 190, height: 46 });
-      boxes.push({ id: 'inst_back', action: 'OPEN_MENU', x: 650, y: 582, width: 190, height: 46 });
-    } else if (gs === Physics.GAME_STATES.SETTINGS) {
-      boxes.push({ id: 'set_sfx', action: 'TOGGLE_MUTE', x: 450, y: 235, width: 380, height: 50 });
-      boxes.push({ id: 'set_music', action: 'TOGGLE_MUSIC', x: 450, y: 298, width: 380, height: 50 });
-      boxes.push({ id: 'set_shake', action: 'TOGGLE_SHAKE', x: 450, y: 361, width: 380, height: 50 });
-      boxes.push({ id: 'set_reset', action: 'RESET_PROGRESS', x: 450, y: 424, width: 380, height: 48 });
-      boxes.push({ id: 'set_back', action: 'OPEN_MENU', x: 520, y: 504, width: 240, height: 48 });
-    } else if (gs === Physics.GAME_STATES.LEVEL_SELECT) {
+    if (gs === Physics.GAME_STATES.LEVEL_SELECT) {
+      const boxes = [];
       for (let i = 0; i < WORLD_MAP_NODES.length; i++) {
         const node = WORLD_MAP_NODES[i];
         if (node.id <= unlockedLevel) {
           boxes.push({
             id: `lvl_card_${node.id}`,
-            action: 'START_LEVEL',
+            action: 'OPEN_LEVEL_INTRO',
             payload: node.id,
-            x: node.x - 84,
-            y: node.y - 72,
-            width: 168,
-            height: 148,
+            x: node.x - 94,
+            y: node.y - 68,
+            width: 188,
+            height: 126,
           });
         }
       }
-      boxes.push({ id: 'lvl_back', action: 'OPEN_MENU', x: 540, y: 650, width: 200, height: 42 });
-    } else if (gs === Physics.GAME_STATES.PAUSED) {
-      boxes.push({ id: 'pause_resume', action: 'RESUME', x: 480, y: 265, width: 320, height: 52 });
-      boxes.push({ id: 'pause_restart', action: 'RESTART', x: 480, y: 332, width: 320, height: 52 });
-      boxes.push({ id: 'pause_levels', action: 'OPEN_LEVEL_SELECT', x: 480, y: 399, width: 320, height: 52 });
-      boxes.push({ id: 'pause_menu', action: 'OPEN_MENU', x: 480, y: 466, width: 320, height: 52 });
-    } else if (gs === Physics.GAME_STATES.LEVEL_COMPLETE) {
-      boxes.push({ id: 'complete_next', action: 'NEXT_LEVEL', x: 470, y: 430, width: 340, height: 54 });
-      boxes.push({ id: 'complete_replay', action: 'RESTART', x: 470, y: 496, width: 162, height: 46 });
-      boxes.push({ id: 'complete_levels', action: 'OPEN_LEVEL_SELECT', x: 648, y: 496, width: 162, height: 46 });
-    } else if (gs === Physics.GAME_STATES.GAME_OVER) {
-      boxes.push({ id: 'over_retry', action: 'RESTART', x: 470, y: 404, width: 340, height: 54 });
-      boxes.push({ id: 'over_levels', action: 'OPEN_LEVEL_SELECT', x: 470, y: 472, width: 162, height: 46 });
-      boxes.push({ id: 'over_menu', action: 'OPEN_MENU', x: 648, y: 472, width: 162, height: 46 });
-    } else if (gs === Physics.GAME_STATES.VICTORY) {
-      boxes.push({ id: 'victory_again', action: 'START_LEVEL', payload: 1, x: 470, y: 448, width: 340, height: 54 });
-      boxes.push({ id: 'victory_levels', action: 'OPEN_LEVEL_SELECT', x: 470, y: 514, width: 162, height: 46 });
-      boxes.push({ id: 'victory_menu', action: 'OPEN_MENU', x: 648, y: 514, width: 162, height: 46 });
+      boxes.push({ id: 'lvl_back', action: 'OPEN_MENU', x: 26, y: 654, width: 190, height: 46 });
+      return boxes;
     }
-    return boxes;
+
+    if (Screens && typeof Screens.getHitboxes === 'function') {
+      return Screens.getHitboxes(state, stateRef || { unlockedLevel, introLevelId: 1, settingsTab: 0 });
+    }
+    return [];
   }
 
   class GameEngine {
@@ -354,6 +329,7 @@
         ctx.drawImage(img, -14 + parallaxX, -8, LOGICAL_WIDTH + 28, LOGICAL_HEIGHT + 16);
       } else {
         const fallbacks = {
+          citadel: '#1d3c68',
           emerald: '#166534',
           crystal: '#164e63',
           inferno: '#7c2d12',
@@ -374,14 +350,13 @@
       const px = clamp(((this.pointerX - 640) / 640) * -10, -10, 10);
 
       if (state && state.gameState === Physics.GAME_STATES.MENU && this.introTimer < this.introDuration) {
-        // Opening cinematic handles its own multi-scene painted backdrops
         ctx.fillStyle = '#070c16';
         ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
         return;
       }
 
-      if (state && state.gameState === Physics.GAME_STATES.VICTORY) {
-        this.drawThemeBackdrop(ctx, 'eternal', px * 0.4, 0.14);
+      if (state && (state.gameState === Physics.GAME_STATES.VICTORY || state.gameState === Physics.GAME_STATES.CREDITS)) {
+        this.drawThemeBackdrop(ctx, 'citadel', px * 0.4, 0.08);
         return;
       }
 
@@ -391,8 +366,8 @@
           state.gameState === Physics.GAME_STATES.INSTRUCTIONS ||
           state.gameState === Physics.GAME_STATES.SETTINGS);
 
-      const theme = isMenuBg ? 'emerald' : (state && state.levelConfig && state.levelConfig.theme) || 'emerald';
-      this.drawThemeBackdrop(ctx, theme, px, isMenuBg ? 0.18 : 0.12);
+      const theme = isMenuBg ? 'citadel' : (state && state.levelConfig && state.levelConfig.theme) || 'emerald';
+      this.drawThemeBackdrop(ctx, theme, px, isMenuBg ? 0.06 : 0.1);
 
       // Living atmospheric effects layered on top of painted backgrounds
       if (theme === 'emerald') {
@@ -459,40 +434,18 @@
     }
 
     renderPlayfield(ctx, state) {
-      // Subtle warm atmospheric vignette behind machines so copper & glass pop cleanly against rich scenery
-      const stageShade = ctx.createRadialGradient(480, 360, 120, 480, 360, 520);
-      stageShade.addColorStop(0, 'rgba(8, 16, 28, 0.24)');
-      stageShade.addColorStop(1, 'rgba(8, 16, 28, 0.08)');
+      // Subtle localized atmospheric contrast behind equipment without boxing in scenery
+      const stageShade = ctx.createRadialGradient(640, 380, 140, 640, 380, 620);
+      stageShade.addColorStop(0, 'rgba(6, 14, 24, 0.22)');
+      stageShade.addColorStop(1, 'rgba(6, 14, 24, 0)');
       ctx.fillStyle = stageShade;
-      ctx.fillRect(24, 68, 916, 578);
-
-      // Ornate wooden bridge (Emerald Springs) or riveted stone/brass gantry supporting rigs & Aerin
-      const isBridge = state.levelConfig && state.levelConfig.theme === 'emerald';
-      ctx.save();
-      const platGrad = ctx.createLinearGradient(0, 376, 0, 396);
-      if (isBridge) {
-        platGrad.addColorStop(0, '#92400e');
-        platGrad.addColorStop(1, '#451a03');
-      } else {
-        platGrad.addColorStop(0, '#475569');
-        platGrad.addColorStop(1, '#1e293b');
-      }
-      ctx.fillStyle = platGrad;
-      ctx.strokeStyle = isBridge ? '#f59e0b' : '#d4a359';
-      ctx.lineWidth = 2;
-      HUD.roundRect(ctx, 42, 378, 880, 16, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      // Bridge plank / girder rivets
-      ctx.fillStyle = isBridge ? '#78350f' : '#94a3b8';
-      for (let px = 62; px < 910; px += 44) {
-        ctx.fillRect(px, 380, 4, 12);
-      }
-      ctx.restore();
+      ctx.fillRect(0, 64, LOGICAL_WIDTH, 580);
 
       this.renderRoutes(ctx, state);
       this.renderGeysers(ctx, state);
+      if (Machinery && typeof Machinery.renderSteampunkManifoldDeck === 'function') {
+        Machinery.renderSteampunkManifoldDeck(ctx, state);
+      }
       this.renderMachines(ctx, state);
 
       if (this.aerin) {
@@ -599,79 +552,23 @@
     }
 
     renderCinematicOpening(ctx) {
-      const t = this.introTimer;
-      let sceneText = '';
-      let subText = '';
-
-      if (t < 1.9) {
-        // Scene 1: Peaceful kingdom with geysers & waterfalls
-        this.drawThemeBackdrop(ctx, 'emerald', 0, 0.08);
-        sceneText = 'Long ago, the Geyser Kingdom thrived on living steam and pure magic...';
-      } else if (t < 3.8) {
-        // Scene 2: Geysers lose energy, kingdom grows dark
-        const fade = clamp((t - 1.9) / 1.9, 0, 1);
-        this.drawThemeBackdrop(ctx, 'emerald', 0, 0.15 + fade * 0.62);
-        sceneText = 'Until the ancient geysers faded, plunging the five basins into shadow.';
-      } else if (t < 5.7) {
-        // Scene 3: Ancient alembic machinery dormant
-        this.drawThemeBackdrop(ctx, 'works', 0, 0.35);
-        sceneText = 'In forgotten vaults, the great copper alembics fell silent.';
-      } else if (t < 7.8) {
-        // Scene 4: Aerin discovers & awakens the device
-        this.drawThemeBackdrop(ctx, 'eternal', 0, 0.25);
-        if (this.aerin) {
-          this.aerin.render(ctx, 420 + (t - 5.7) * 28, 560, 2.0, 'WORK');
-        }
-        sceneText = 'Now Aerin, a young alchemist, has arrived to awaken the Eternal Geyser.';
-      } else {
-        // Scene 5-6: Device illuminates & Title GEYSER ALEMBIC reveals
-        const reveal = clamp((t - 7.8) / 1.4, 0, 1);
-        this.drawThemeBackdrop(ctx, 'eternal', 0, 0.18);
-        if (this.aerin) {
-          this.aerin.render(ctx, 480, 560, 2.0, 'VICTORY');
-        }
-        ctx.save();
-        ctx.globalAlpha = reveal;
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 64px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('GEYSER ALEMBIC', 640, 220);
-        ctx.fillStyle = '#bae6fd';
-        ctx.font = 'bold 16px Consolas, monospace';
-        ctx.fillText('LOST ALCHEMIST — SECRETS OF THE GEYSER KINGDOM', 640, 260);
-        ctx.restore();
+      if (Screens && typeof Screens.renderCinematicOpening === 'function') {
+        Screens.renderCinematicOpening(ctx, this);
       }
-
-      if (sceneText) {
-        ctx.save();
-        HUD.roundRect(ctx, 180, 610, 920, 54, 12);
-        ctx.fillStyle = 'rgba(6, 12, 22, 0.82)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(212, 163, 89, 0.6)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'italic 19px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText(sceneText, 640, 643, 880);
-        ctx.restore();
-      }
-
-      // Skip prompt
-      ctx.save();
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
-      ctx.font = 'bold 12px Consolas, monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText('Click or press any key to Skip Intro >>', 1246, 36);
-      ctx.restore();
     }
 
     renderOverlayScreen(ctx, state) {
       const gs = state.gameState;
       const unlockedLevel = this.stateRef.unlockedLevel;
 
-      if (gs !== Physics.GAME_STATES.MENU && gs !== Physics.GAME_STATES.LEVEL_SELECT && gs !== Physics.GAME_STATES.VICTORY) {
-        ctx.fillStyle = 'rgba(5, 11, 20, 0.65)';
+      if (
+        gs !== Physics.GAME_STATES.MENU &&
+        gs !== Physics.GAME_STATES.LEVEL_SELECT &&
+        gs !== Physics.GAME_STATES.LEVEL_INTRO &&
+        gs !== Physics.GAME_STATES.VICTORY &&
+        gs !== Physics.GAME_STATES.CREDITS
+      ) {
+        ctx.fillStyle = 'rgba(5, 11, 20, 0.58)';
         ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
       }
 
@@ -680,302 +577,25 @@
           this.renderCinematicOpening(ctx);
           return;
         }
-
-        // Full-Screen Illustrated Main Menu (no bulky center dashboard!)
-        // Soft atmospheric gradient scrim only on right side behind menu buttons
-        const rightScrim = ctx.createLinearGradient(560, 0, 1280, 0);
-        rightScrim.addColorStop(0, 'rgba(6, 14, 26, 0)');
-        rightScrim.addColorStop(0.55, 'rgba(6, 14, 26, 0.65)');
-        rightScrim.addColorStop(1, 'rgba(6, 14, 26, 0.85)');
-        ctx.fillStyle = rightScrim;
-        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
-        // Heroic large animated Aerin on the left valley path
-        if (this.aerin) {
-          this.aerin.render(ctx, 320, 650, 2.75, 'IDLE');
-        }
-
-        // Gilded Fantasy Title Crest at top-right/center-right
-        ctx.save();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#bae6fd';
-        ctx.font = 'bold 14px Consolas, monospace';
-        ctx.fillText('LOST ALCHEMIST — SECRETS OF THE GEYSER KINGDOM', 925, 112);
-
-        const titleGlow = ctx.createRadialGradient(925, 165, 10, 925, 165, 260);
-        titleGlow.addColorStop(0, 'rgba(250, 204, 21, 0.28)');
-        titleGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
-        ctx.fillStyle = titleGlow;
-        ctx.fillRect(640, 95, 570, 140);
-
-        // Dark outline shadow for crisp readability over painted sky
-        ctx.fillStyle = 'rgba(6, 12, 22, 0.78)';
-        ctx.font = 'bold 58px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('GEYSER ALEMBIC', 927, 174);
-        ctx.fillStyle = '#fde68a';
-        ctx.fillText('GEYSER ALEMBIC', 925, 172);
-
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '15px "Trebuchet MS", sans-serif';
-        this.drawWrappedText(
-          ctx,
-          'Master geothermal steam, condensation, and purity to restore five ancient basins and awaken the Eternal Geyser.',
-          925,
-          216,
-          440,
-          22,
-          2
-        );
-        ctx.restore();
-
-        this.drawButton(ctx, 750, 292, 350, 58, 'PLAY', true);
-        this.drawButton(ctx, 750, 366, 350, 52, 'LEVEL SELECT', false);
-        this.drawButton(ctx, 750, 434, 168, 48, 'HOW TO PLAY', false);
-        this.drawButton(ctx, 932, 434, 168, 48, 'SETTINGS', false);
-      } else if (gs === Physics.GAME_STATES.INSTRUCTIONS) {
-        HUD.drawFantasyPanel(ctx, 160, 62, 960, 590, 20);
-        if (this.aerin) {
-          this.aerin.render(ctx, 240, 238, 1.28, 'WORK');
-        }
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 34px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('HOW TO PLAY — ALCHEMIST FIELD GUIDE', 640, 114);
-        ctx.textAlign = 'left';
-
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '15px "Trebuchet MS", sans-serif';
-        this.drawWrappedText(
-          ctx,
-          'Join Aerin to restore five unstable geothermal basins. Balance steam flow, pressure, and cooling so vapor condenses in the sweet spot without overheating and shattering any flask.',
-          315,
-          156,
-          755,
-          23,
-          3
-        );
-
-        HUD.drawFantasyPanel(ctx, 205, 260, 415, 290, 12);
-        ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 16px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('CONTROLS', 226, 292);
-        const ctrlLines = [
-          'W / UP ARROW     : Increase steam flow (+5%)',
-          'S / DOWN ARROW   : Decrease steam flow (-5%)',
-          'SPACEBAR         : Vent excess pressure surge',
-          'C                : Blast cryo-cooling mist',
-          'MOUSE CLICK      : Select rigs & swap route valves',
-          '1-4 / TAB        : Quick switch active alembic rig',
-          'R                : Instant restart current level',
-          'ESC / M          : Pause game / Mute audio',
-        ];
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '13px Consolas, monospace';
-        ctrlLines.forEach((ln, idx) => {
-          ctx.fillText(ln, 226, 326 + idx * 27);
-        });
-
-        HUD.drawFantasyPanel(ctx, 645, 260, 430, 290, 12);
-        ctx.fillStyle = '#c084fc';
-        ctx.font = 'bold 16px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('ELEMENTS & INDICATORS', 666, 292);
-        const guideLines = [
-          ['#22c55e', 'GREEN  : Optimal condensation temperature band'],
-          ['#facc15', 'YELLOW : Warning heat — reduce flow or cool'],
-          ['#ef4444', 'RED    : Critical overheat! Cool (C) before shatter'],
-          ['#38bdf8', 'BLUE   : Steam pressure, venting & cryo-cooling'],
-          ['#c084fc', 'PURPLE : Pure elixir accumulation & purity'],
-          ['#fb923c', 'ERUPTION : Click alternate valve wheels to bypass'],
-          ['#94a3b8', 'CYCLES : Expansion warms rigs; Contraction chills'],
-        ];
-        ctx.font = '13px "Trebuchet MS", sans-serif';
-        guideLines.forEach(([col, txt], idx) => {
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          ctx.arc(674, 322 + idx * 30, 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fillText(txt, 690, 327 + idx * 30, 370);
-        });
-
-        this.drawButton(ctx, 440, 582, 190, 46, 'PLAY LEVEL 1', true);
-        this.drawButton(ctx, 650, 582, 190, 46, 'BACK TO MENU', false);
-      } else if (gs === Physics.GAME_STATES.SETTINGS) {
-        HUD.drawFantasyPanel(ctx, 360, 125, 560, 470, 20);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 32px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('SETTINGS', 640, 188);
-        ctx.textAlign = 'left';
-
-        this.drawButton(
-          ctx,
-          450,
-          235,
-          380,
-          50,
-          `SOUND EFFECTS: ${this.audio && !this.audio.muted ? 'ON' : 'OFF'}`,
-          !this.audio || !this.audio.muted
-        );
-        this.drawButton(
-          ctx,
-          450,
-          298,
-          380,
-          50,
-          `AMBIENT FANTASY MUSIC: ${this.audio && this.audio.musicEnabled ? 'ON' : 'OFF'}`,
-          !this.audio || this.audio.musicEnabled
-        );
-        this.drawButton(
-          ctx,
-          450,
-          361,
-          380,
-          50,
-          `ERUPTION CAMERA SHAKE: ${this.shakeEnabled ? 'ON' : 'OFF'}`,
-          this.shakeEnabled
-        );
-        this.drawButton(
-          ctx,
-          450,
-          424,
-          380,
-          48,
-          `RESET SAVED PROGRESS (${unlockedLevel}/5)`,
-          false
-        );
-        this.drawButton(ctx, 520, 504, 240, 48, 'BACK TO MENU', false);
+        if (Screens) Screens.renderMainMenu(ctx, this, unlockedLevel);
       } else if (gs === Physics.GAME_STATES.LEVEL_SELECT) {
         this.renderWorldMap(ctx, unlockedLevel);
+      } else if (gs === Physics.GAME_STATES.LEVEL_INTRO) {
+        if (Screens) Screens.renderLevelIntro(ctx, this, this.stateRef);
+      } else if (gs === Physics.GAME_STATES.INSTRUCTIONS) {
+        if (Screens) Screens.renderInstructions(ctx, this);
+      } else if (gs === Physics.GAME_STATES.SETTINGS) {
+        if (Screens) Screens.renderSettings(ctx, this, this.stateRef, unlockedLevel);
       } else if (gs === Physics.GAME_STATES.PAUSED) {
-        HUD.drawFantasyPanel(ctx, 410, 175, 460, 375, 18);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 34px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('ALEMBIC PAUSED', 640, 234);
-        ctx.textAlign = 'left';
-
-        this.drawButton(ctx, 480, 265, 320, 52, 'RESUME [ESC]', true);
-        this.drawButton(ctx, 480, 332, 320, 52, 'RESTART LEVEL [R]', false);
-        this.drawButton(ctx, 480, 399, 320, 52, 'WORLD MAP', false);
-        this.drawButton(ctx, 480, 466, 320, 52, 'MAIN MENU', false);
+        if (Screens) Screens.renderPause(ctx, this);
       } else if (gs === Physics.GAME_STATES.LEVEL_COMPLETE) {
-        HUD.drawFantasyPanel(ctx, 330, 140, 620, 430, 20, '#c084fc');
-
-        const pedGlow = ctx.createRadialGradient(640, 305, 8, 640, 305, 80);
-        pedGlow.addColorStop(0, 'rgba(192, 132, 252, 0.55)');
-        pedGlow.addColorStop(1, 'rgba(192, 132, 252, 0)');
-        ctx.fillStyle = pedGlow;
-        ctx.beginPath();
-        ctx.arc(640, 305, 80, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#a855f7';
-        ctx.strokeStyle = '#fae8ff';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(640, 305 + Math.sin(this.visualTime * 4) * 4, 20, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        if (this.aerin) {
-          this.aerin.render(ctx, 418, 410, 1.35, 'VICTORY');
-        }
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#c084fc';
-        ctx.font = 'bold 13px Consolas, monospace';
-        ctx.fillText(`BASIN ${state.currentLevel} RESTORED`, 650, 184);
-        ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 34px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('PURE ELIXIR ISOLATED!', 650, 228);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '16px "Trebuchet MS", sans-serif';
-        ctx.fillText(
-          `Elixirs: ${state.completedElixirs}/${state.requiredElixirs}  |  Score: ${state.score} (+${state.levelScoreEarned})`,
-          650,
-          392
-        );
-        ctx.textAlign = 'left';
-
-        this.drawButton(ctx, 470, 430, 340, 54, `NEXT: LEVEL ${state.currentLevel + 1}`, true);
-        this.drawButton(ctx, 470, 496, 162, 46, 'REPLAY [R]', false);
-        this.drawButton(ctx, 648, 496, 162, 46, 'WORLD MAP', false);
+        if (Screens) Screens.renderLevelComplete(ctx, this, state);
       } else if (gs === Physics.GAME_STATES.GAME_OVER) {
-        HUD.drawFantasyPanel(ctx, 340, 165, 600, 380, 20, '#ef4444');
-        if (this.aerin) {
-          this.aerin.render(ctx, 404, 390, 1.25, 'OVERHEAT');
-        }
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fca5a5';
-        ctx.font = 'bold 13px Consolas, monospace';
-        ctx.fillText('THERMAL CONTAINMENT FAILURE', 670, 210);
-        ctx.fillStyle = '#f87171';
-        ctx.font = 'bold 34px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('FLASK SHATTERED!', 670, 254);
-        ctx.fillStyle = '#f1f5f9';
-        ctx.font = '15px "Trebuchet MS", sans-serif';
-        ctx.fillText(state.gameOverReason || 'A flask overheated.', 670, 304, 410);
-        ctx.fillStyle = '#fde68a';
-        ctx.font = '14px Consolas, monospace';
-        ctx.fillText(`Score: ${state.score} | Press SPACE to Vent & C to Cool`, 670, 348, 420);
-        ctx.textAlign = 'left';
-
-        this.drawButton(ctx, 470, 404, 340, 54, 'INSTANT RESTART [R]', true);
-        this.drawButton(ctx, 470, 472, 162, 46, 'WORLD MAP', false);
-        this.drawButton(ctx, 648, 472, 162, 46, 'MAIN MENU', false);
+        if (Screens) Screens.renderGameOver(ctx, this, state);
       } else if (gs === Physics.GAME_STATES.VICTORY) {
-        // Full cinematic restoration ending over the illuminated Eternal Geyser!
-        const beamGrad = ctx.createRadialGradient(640, 260, 20, 640, 260, 460);
-        beamGrad.addColorStop(0, 'rgba(250, 204, 21, 0.32)');
-        beamGrad.addColorStop(0.5, 'rgba(192, 132, 252, 0.16)');
-        beamGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = beamGrad;
-        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
-        HUD.drawFantasyPanel(ctx, 270, 110, 740, 480, 22, '#fde68a');
-
-        // 5 Illuminated Kingdom Beacons
-        ['#10b981', '#22d3ee', '#f97316', '#d97706', '#fde047'].forEach((col, i) => {
-          const bx = 520 + i * 60;
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          ctx.arc(bx, 154, 9 + Math.sin(this.visualTime * 4 + i) * 2, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        if (this.aerin) {
-          this.aerin.render(ctx, 352, 545, 1.7, 'VICTORY');
-        }
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#5ce1e6';
-        ctx.font = 'bold 14px Consolas, monospace';
-        ctx.fillText('THE LOST GEYSER KINGDOM IS RESTORED', 665, 202);
-        ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 42px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('THE ETERNAL ELIXIR!', 665, 254);
-        ctx.fillStyle = '#e9d5ff';
-        ctx.font = '16px "Trebuchet MS", sans-serif';
-        this.drawWrappedText(
-          ctx,
-          'The Eternal Geyser shines across all five basins! Ancient machinery hums with life once more as Aerin celebrates the legendary elixir.',
-          665,
-          302,
-          490,
-          24,
-          3
-        );
-        ctx.fillStyle = '#86efac';
-        ctx.font = 'bold 28px Consolas, monospace';
-        ctx.fillText(`FINAL SCORE: ${state.score}`, 665, 404);
-        ctx.textAlign = 'left';
-
-        this.drawButton(ctx, 470, 448, 340, 54, 'PLAY AGAIN (LEVEL 1)', true);
-        this.drawButton(ctx, 470, 514, 162, 46, 'WORLD MAP', false);
-        this.drawButton(ctx, 648, 514, 162, 46, 'MAIN MENU', false);
+        if (Screens) Screens.renderVictory(ctx, this, state);
+      } else if (gs === Physics.GAME_STATES.CREDITS) {
+        if (Screens) Screens.renderCredits(ctx, this);
       }
     }
   }

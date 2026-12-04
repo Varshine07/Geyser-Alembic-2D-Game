@@ -78,13 +78,13 @@
 
     computeTargetPos(state) {
       if (!state || !state.machines || state.machines.length === 0) {
-        return { x: 335, y: 382, facing: 1 };
+        return { x: 465, y: 452, facing: 1 };
       }
       const m = state.machines[state.selectedMachineIndex] || state.machines[0];
-      if (m.x < 95) {
+      if (m.x < 120) {
         return { x: m.x + m.width + 38, y: m.y + m.height + 2, facing: -1 };
       }
-      return { x: m.x - 42, y: m.y + m.height + 2, facing: 1 };
+      return { x: m.x - 44, y: m.y + m.height + 2, facing: 1 };
     }
 
     update(dt, state) {

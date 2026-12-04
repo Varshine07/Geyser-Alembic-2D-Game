@@ -485,19 +485,22 @@
     const h = m.height;
     const tempColor = HUD.getTempColor(m.temperature, cfg);
 
-    // Selection & Overheat Halo
-    if (m.selected) {
-      HUD.roundRect(ctx, x - 10, y - 10, w + 20, h + 20, 18);
-      ctx.fillStyle = isBeta ? 'rgba(56, 189, 248, 0.08)' : 'rgba(52, 211, 153, 0.08)';
+    // Subtle golden / cyan selection ring & overheat pulse (no clunky rectangular UI box)
+    if (m.selected || m.overheating) {
+      const selGrad = ctx.createRadialGradient(x + w * 0.5, y + h * 0.55, w * 0.15, x + w * 0.5, y + h * 0.55, w * 0.72);
+      selGrad.addColorStop(
+        0,
+        m.overheating
+          ? 'rgba(239, 68, 68, 0.28)'
+          : isBeta
+            ? 'rgba(56, 189, 248, 0.22)'
+            : 'rgba(253, 224, 71, 0.24)'
+      );
+      selGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = selGrad;
+      ctx.beginPath();
+      ctx.arc(x + w * 0.5, y + h * 0.55, w * 0.72, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = m.overheating ? '#ef4444' : isBeta ? '#38bdf8' : '#34d399';
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
-    } else if (m.overheating) {
-      HUD.roundRect(ctx, x - 8, y - 8, w + 16, h + 16, 16);
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
     }
 
     if (m.flashTimer > 0) {
@@ -777,35 +780,30 @@
     ctx.restore(); // exit 220x260 normalized machine space
 
     // =========================================================================
-    // NAMEPLATE & LIVE TELEMETRY CHIP
+    // ORNATE NAMEPLATE & COMPACT TELEMETRY PLAQUE ABOVE RIG
     // =========================================================================
-    HUD.roundRect(ctx, x + 6, y - 28, w - 12, 20, 6);
-    ctx.fillStyle = 'rgba(10, 20, 34, 0.92)';
+    HUD.roundRect(ctx, x + 6, y - 42, w - 12, 36, 8);
+    ctx.fillStyle = 'rgba(8, 17, 30, 0.86)';
     ctx.fill();
-    ctx.strokeStyle = m.selected ? (isBeta ? '#38bdf8' : '#34d399') : 'rgba(212, 163, 89, 0.65)';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = m.overheating
+      ? '#ef4444'
+      : m.selected
+        ? '#fde047'
+        : 'rgba(212, 163, 89, 0.65)';
+    ctx.lineWidth = m.selected ? 1.8 : 1.2;
     ctx.stroke();
-    ctx.fillStyle = m.selected ? (isBeta ? '#67e8f9' : '#6ee7b7') : '#fde68a';
+    ctx.fillStyle = m.selected ? '#fde68a' : '#e2e8f0';
     ctx.font = 'bold 12px "Georgia", "Trebuchet MS", serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`[${idx + 1}] ${m.name}`, x + w * 0.5, y - 14);
-
-    HUD.roundRect(ctx, x + 4, y + h + 6, w - 8, 34, 7);
-    ctx.fillStyle = 'rgba(8, 16, 28, 0.94)';
-    ctx.fill();
-    ctx.strokeStyle = tempColor;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    ctx.fillText(`[${idx + 1}] ${m.name}`, x + w * 0.5, y - 27, w - 20);
 
     ctx.fillStyle = tempColor;
-    ctx.font = 'bold 12px Consolas, monospace';
-    ctx.fillText(`${Math.round(m.temperature)}°C | ${Math.round(m.steamPressure)} PSI`, x + w * 0.5, y + h + 21);
-    ctx.fillStyle = '#e9d5ff';
-    ctx.font = '11px Consolas, monospace';
+    ctx.font = 'bold 11px Consolas, monospace';
     ctx.fillText(
-      `Cond:${Math.round(m.condensation)}% Pur:${Math.round(m.purity)}% (${m.completedElixirs})`,
+      `${Math.round(m.temperature)}°C | ${Math.round(m.steamPressure)}PSI | P:${Math.round(m.purity)}% (${m.completedElixirs})`,
       x + w * 0.5,
-      y + h + 35
+      y - 12,
+      w - 18
     );
 
     ctx.restore();
@@ -817,10 +815,121 @@
     });
   }
 
+  /**
+   * Renders the grand steampunk copper-and-glass horizontal geothermal manifold platform
+   * supporting the alembic units cleanly above the geothermal vents (matching Ref 05-09).
+   */
+  function renderSteampunkManifoldDeck(ctx, state) {
+    if (!state || !state.machines || state.machines.length === 0) return;
+    const minX = Math.max(44, Math.min(...state.machines.map((m) => m.x)) - 56);
+    const maxX = Math.min(1236, Math.max(...state.machines.map((m) => m.x + m.width)) + 56);
+    const deckY = Math.max(...state.machines.map((m) => m.y + m.height)) - 2;
+    const w = maxX - minX;
+    const time = state.elapsedTime || 0;
+    const anyActive = state.machines.some((m) => !m.routeBlocked && m.steamFlow > 6);
+
+    ctx.save();
+    // Cast deck drop shadow onto valley/floor
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    HUD.roundRect(ctx, minX + 6, deckY + 12, w, 34, 14);
+    ctx.fill();
+
+    // Heavy Bronze Structural Base Beam
+    const bronze = ctx.createLinearGradient(0, deckY, 0, deckY + 36);
+    bronze.addColorStop(0, '#d97706');
+    bronze.addColorStop(0.28, '#92400e');
+    bronze.addColorStop(0.75, '#451a03');
+    bronze.addColorStop(1, '#1c0d04');
+    HUD.roundRect(ctx, minX, deckY, w, 34, 12);
+    ctx.fillStyle = bronze;
+    ctx.fill();
+    ctx.strokeStyle = '#140b05';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Specular rim along top deck edge
+    ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(minX + 14, deckY + 3);
+    ctx.lineTo(maxX - 14, deckY + 3);
+    ctx.stroke();
+
+    // Transparent Glass Observation Conduit embedded through the horizontal manifold
+    HUD.roundRect(ctx, minX + 34, deckY + 9, w - 68, 16, 7);
+    ctx.fillStyle = 'rgba(7, 25, 42, 0.9)';
+    ctx.fill();
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    if (anyActive) {
+      const flowCol = state.eruptionPhase === 'ERUPTING' ? '#fb923c' : '#22d3ee';
+      const glow = ctx.createLinearGradient(minX + 36, 0, maxX - 36, 0);
+      glow.addColorStop(0, 'rgba(34, 211, 238, 0.25)');
+      glow.addColorStop(0.5, flowCol);
+      glow.addColorStop(1, 'rgba(168, 85, 247, 0.35)');
+      HUD.roundRect(ctx, minX + 36, deckY + 12, w - 72, 10, 4);
+      ctx.fillStyle = glow;
+      ctx.globalAlpha = 0.68;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      const orbCount = Math.max(4, Math.floor(w / 78));
+      for (let i = 0; i < orbCount; i++) {
+        const p = (time * 0.42 + i / orbCount) % 1;
+        const ox = minX + 44 + p * (w - 88);
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.arc(ox, deckY + 17, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Specular glass highlight streak across sight-tube
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(minX + 42, deckY + 13);
+    ctx.lineTo(maxX - 42, deckY + 13);
+    ctx.stroke();
+
+    // Riveted brass junction collars & glowing star/jewel end-caps
+    state.machines.forEach((m) => {
+      const cx = m.x + m.width * 0.5;
+      HUD.roundRect(ctx, cx - 22, deckY - 2, 44, 38, 6);
+      ctx.fillStyle = '#78350f';
+      ctx.fill();
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = m.overheating ? '#ef4444' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(cx, deckY + 17, 8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    [minX + 16, maxX - 16].forEach((ex) => {
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#140b05';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ex, deckY + 17, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(ex, deckY + 17, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
   const Machinery = {
     renderPipeNetwork,
     renderGeothermalVents,
     renderAlembicApparatus,
+    renderSteampunkManifoldDeck,
   };
 
   ns.Machinery = Machinery;

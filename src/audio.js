@@ -12,9 +12,30 @@
       this.ctx = null;
       this.muted = false;
       this.musicEnabled = true;
+      this.sfxVolume = 0.78;
+      this.musicVolume = 0.72;
       this.lastAlarmAt = 0;
       this.musicTimer = 0;
       this.musicStep = 0;
+    }
+
+    setSfxVolume(val) {
+      this.sfxVolume = Math.max(0, Math.min(1, Number(val)));
+      this.muted = this.sfxVolume <= 0.01;
+      return this.sfxVolume;
+    }
+
+    setMusicVolume(val) {
+      this.musicVolume = Math.max(0, Math.min(1, Number(val)));
+      this.musicEnabled = this.musicVolume > 0.01;
+      return this.musicVolume;
+    }
+
+    resetDefaults() {
+      this.sfxVolume = 0.78;
+      this.musicVolume = 0.72;
+      this.muted = false;
+      this.musicEnabled = true;
     }
 
     unlock() {
@@ -32,16 +53,18 @@
 
     toggleMute() {
       this.muted = !this.muted;
+      if (!this.muted && this.sfxVolume <= 0.01) this.sfxVolume = 0.78;
       return this.muted;
     }
 
     toggleMusic() {
       this.musicEnabled = !this.musicEnabled;
+      if (this.musicEnabled && this.musicVolume <= 0.01) this.musicVolume = 0.72;
       return this.musicEnabled;
     }
 
     updateAmbientMusic(dt, gameState) {
-      if (this.muted || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this.musicEnabled || this.musicVolume <= 0.01 || !this.ctx || this.ctx.state !== 'running') return;
       this.musicTimer += dt;
       const interval = gameState === 'PLAYING' ? 1.85 : 2.3;
       if (this.musicTimer < interval) return;
@@ -51,11 +74,17 @@
       const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33];
       const note = scale[(this.musicStep * 2 + (this.musicStep % 3)) % scale.length];
       this.musicStep += 1;
-      this.playTone(note, 1.35, 'sine', 0.022, note * 0.996);
+      this.playTone(note, 1.35, 'sine', 0.03 * this.musicVolume, note * 0.996, true);
     }
 
-    playTone(freq, duration, type = 'sine', volume = 0.08, endFreq = null) {
-      if (this.muted || !this.ctx) return;
+    playTone(freq, duration, type = 'sine', volume = 0.08, endFreq = null, isMusic = false) {
+      if (isMusic) {
+        if (!this.musicEnabled || this.musicVolume <= 0.01 || !this.ctx) return;
+      } else {
+        if (this.muted || this.sfxVolume <= 0.01 || !this.ctx) return;
+      }
+      const scaledVol = isMusic ? volume : volume * this.sfxVolume;
+      if (scaledVol <= 0.0005) return;
       try {
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
@@ -65,7 +94,7 @@
         if (endFreq !== null) {
           osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
         }
-        gain.gain.setValueAtTime(volume, now);
+        gain.gain.setValueAtTime(scaledVol, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -75,7 +104,9 @@
     }
 
     playNoise(duration, cutoffHz = 1200, volume = 0.07) {
-      if (this.muted || !this.ctx) return;
+      if (this.muted || this.sfxVolume <= 0.01 || !this.ctx) return;
+      const scaledVol = volume * this.sfxVolume;
+      if (scaledVol <= 0.0005) return;
       try {
         const sampleRate = this.ctx.sampleRate;
         const length = Math.floor(sampleRate * duration);
@@ -94,7 +125,7 @@
 
         const gain = this.ctx.createGain();
         const now = this.ctx.currentTime;
-        gain.gain.setValueAtTime(volume, now);
+        gain.gain.setValueAtTime(scaledVol, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
         source.connect(filter);

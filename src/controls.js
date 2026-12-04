@@ -121,6 +121,14 @@
       }
     }
 
+    let activeSlider = null;
+
+    function applySliderAt(pos) {
+      if (!activeSlider) return;
+      const ratio = Math.max(0, Math.min(1, (pos.x - activeSlider.x) / Math.max(1, activeSlider.width)));
+      controller.handleAction(activeSlider.action, ratio);
+    }
+
     function onMouseDown(e) {
       controller.audio.unlock();
       const pos = getCanvasCoords(canvas, e);
@@ -134,19 +142,24 @@
 
       // Overlay screen buttons
       if (state.gameState !== Physics.GAME_STATES.PLAYING) {
-        const screenBoxes = ns.getScreenHitboxes(state, controller.stateRef.unlockedLevel);
+        const screenBoxes = ns.getScreenHitboxes(state, controller.stateRef.unlockedLevel, controller.stateRef);
         for (let i = 0; i < screenBoxes.length; i++) {
           const box = screenBoxes[i];
           if (Collision.pointInRect(pos.x, pos.y, box)) {
+            if (box.isSlider) {
+              activeSlider = box;
+              applySliderAt(pos);
+              return;
+            }
             if (
               state.gameState === Physics.GAME_STATES.LEVEL_SELECT &&
-              box.action === 'START_LEVEL' &&
+              box.action === 'OPEN_LEVEL_INTRO' &&
               engine &&
               engine.worldMap
             ) {
               controller.audio.playClick();
               engine.worldMap.triggerRegionLaunch(box.payload, (id) =>
-                controller.handleAction('START_LEVEL', id)
+                controller.handleAction('OPEN_LEVEL_INTRO', id)
               );
               return;
             }
@@ -217,18 +230,27 @@
       const pos = getCanvasCoords(canvas, e);
       engine.pointerX = pos.x;
       engine.pointerY = pos.y;
+      if (activeSlider) {
+        applySliderAt(pos);
+      }
+    }
+
+    function onMouseUp() {
+      activeSlider = null;
     }
 
     global.addEventListener('keydown', onKeyDown);
     global.addEventListener('keyup', onKeyUp);
     canvas.addEventListener('mousedown', onMouseDown);
     canvas.addEventListener('mousemove', onMouseMove);
+    global.addEventListener('mouseup', onMouseUp);
 
     return function detach() {
       global.removeEventListener('keydown', onKeyDown);
       global.removeEventListener('keyup', onKeyUp);
       canvas.removeEventListener('mousedown', onMouseDown);
       canvas.removeEventListener('mousemove', onMouseMove);
+      global.removeEventListener('mouseup', onMouseUp);
     };
   }
 

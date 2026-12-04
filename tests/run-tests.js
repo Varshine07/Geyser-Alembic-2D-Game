@@ -359,11 +359,13 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
     Physics.GAME_STATES.INSTRUCTIONS,
     Physics.GAME_STATES.SETTINGS,
     Physics.GAME_STATES.LEVEL_SELECT,
+    Physics.GAME_STATES.LEVEL_INTRO,
     Physics.GAME_STATES.PLAYING,
     Physics.GAME_STATES.PAUSED,
     Physics.GAME_STATES.LEVEL_COMPLETE,
     Physics.GAME_STATES.GAME_OVER,
     Physics.GAME_STATES.VICTORY,
+    Physics.GAME_STATES.CREDITS,
   ];
 
   screens.forEach((screen) => {
@@ -401,15 +403,15 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
   assert.strictEqual(ctrl.stateRef.state.gameState, Physics.GAME_STATES.PLAYING, 'R restarts level immediately');
 
   // Verify clicking HUD Vent and Menu buttons works cleanly
-  listeners.mousedown({ clientX: 1036, clientY: 568 });
+  listeners.mousedown({ clientX: 1042, clientY: 676 });
   assert.strictEqual(ctrl.stateRef.state.machines[0].ventingActive, true, 'Clicking HUD VENT activates venting');
-  listeners.mousedown({ clientX: 1232, clientY: 35 });
+  listeners.mousedown({ clientX: 1217, clientY: 38 });
   assert.strictEqual(ctrl.stateRef.state.gameState, Physics.GAME_STATES.MENU, 'Clicking HUD MENU opens Main Menu');
 
   // Verify WorldMap locks Regions > unlockedLevel and RESET_PROGRESS resets cleanly
   const { WorldMap } = require('../src/worldmap.js');
   const wm = new WorldMap();
-  const lockedBoxes = wm.getHitboxes(2).filter((b) => b.action === 'START_LEVEL');
+  const lockedBoxes = wm.getHitboxes(2).filter((b) => b.action === 'OPEN_LEVEL_INTRO');
   assert.strictEqual(lockedBoxes.length, 2, 'Only unlocked regions 1..2 are clickable when unlockedLevel=2');
   ctrl.handleAction('RESET_PROGRESS');
   assert.strictEqual(ctrl.stateRef.unlockedLevel, 1, 'RESET_PROGRESS resets unlockedLevel to 1');

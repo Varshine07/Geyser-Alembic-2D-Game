@@ -7,7 +7,7 @@
 
   const COLORS = {
     panelBg: 'rgba(10, 20, 34, 0.88)',
-    panelBorder: '#d4a359',
+    panelBorder: '#e6b655',
     panelBorderInner: 'rgba(92, 225, 230, 0.25)',
     safeGreen: '#22c55e',
     warnYellow: '#facc15',
@@ -34,21 +34,19 @@
   function drawFantasyPanel(ctx, x, y, w, h, r = 12, borderCol = COLORS.panelBorder) {
     roundRect(ctx, x, y, w, h, r);
     const bg = ctx.createLinearGradient(x, y, x, y + h);
-    bg.addColorStop(0, 'rgba(15, 29, 48, 0.92)');
-    bg.addColorStop(1, 'rgba(8, 16, 28, 0.94)');
+    bg.addColorStop(0, 'rgba(13, 28, 48, 0.9)');
+    bg.addColorStop(1, 'rgba(7, 15, 28, 0.94)');
     ctx.fillStyle = bg;
     ctx.fill();
     ctx.strokeStyle = borderCol;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.9;
     ctx.stroke();
 
-    // Inner glass highlight bevel
     roundRect(ctx, x + 2, y + 2, w - 4, h - 4, Math.max(2, r - 2));
     ctx.strokeStyle = COLORS.panelBorderInner;
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Ornate corner gold rivets
     const inset = 7;
     ctx.fillStyle = '#f6c46f';
     [
@@ -58,7 +56,7 @@
       [x + w - inset, y + h - inset],
     ].forEach(([rx, ry]) => {
       ctx.beginPath();
-      ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
+      ctx.arc(rx, ry, 2, 0, Math.PI * 2);
       ctx.fill();
     });
   }
@@ -77,36 +75,41 @@
     return 'SAFE';
   }
 
+  function computeMachineTabLayout(state) {
+    const count = state && state.machines ? state.machines.length : 1;
+    const startX = 96;
+    const maxW = 248;
+    const gap = 5;
+    const tabW = Math.min(72, Math.floor((maxW - gap * Math.max(0, count - 1)) / Math.max(1, count)));
+    return { count, startX, gap, tabW };
+  }
+
   /**
-   * Computes clickable HUD button hitboxes for gameplay state.
+   * Computes clickable HUD button hitboxes for gameplay state (matching Ref 05-09).
    * @param {object} state
    * @returns {Array<object>}
    */
   function getGameplayHitboxes(state) {
     const boxes = [
-      { id: 'btn_mute', action: 'TOGGLE_MUTE', x: 1004, y: 18, width: 58, height: 34 },
-      { id: 'btn_restart', action: 'RESTART', x: 1068, y: 18, width: 64, height: 34 },
-      { id: 'btn_pause', action: 'PAUSE', x: 1138, y: 18, width: 58, height: 34 },
-      { id: 'btn_menu', action: 'MENU', x: 1202, y: 18, width: 60, height: 34 },
-      { id: 'btn_flow_down', action: 'FLOW_DOWN', x: 1144, y: 400, width: 46, height: 28 },
-      { id: 'btn_flow_up', action: 'FLOW_UP', x: 1198, y: 400, width: 46, height: 28 },
-      { id: 'btn_vent', action: 'VENT', x: 970, y: 548, width: 132, height: 42 },
-      { id: 'btn_cool', action: 'COOL', x: 1112, y: 548, width: 132, height: 42 },
+      { id: 'btn_pause', action: 'PAUSE', x: 16, y: 650, width: 52, height: 52 },
+      { id: 'btn_mute', action: 'TOGGLE_MUTE', x: 1022, y: 20, width: 68, height: 36 },
+      { id: 'btn_restart', action: 'RESTART', x: 1096, y: 20, width: 72, height: 36 },
+      { id: 'btn_menu', action: 'MENU', x: 1174, y: 20, width: 86, height: 36 },
+      { id: 'btn_flow_down', action: 'FLOW_DOWN', x: 468, y: 659, width: 40, height: 34 },
+      { id: 'btn_flow_up', action: 'FLOW_UP', x: 514, y: 659, width: 40, height: 34 },
+      { id: 'btn_vent', action: 'VENT', x: 974, y: 656, width: 136, height: 40 },
+      { id: 'btn_cool', action: 'COOL', x: 1118, y: 656, width: 136, height: 40 },
     ];
 
     if (state && state.machines) {
-      const count = state.machines.length;
-      const startX = 970;
-      const availW = 274;
-      const gap = 6;
-      const tabW = (availW - gap * (count - 1)) / count;
+      const { count, startX, gap, tabW } = computeMachineTabLayout(state);
       for (let i = 0; i < count; i++) {
         boxes.push({
           id: `tab_machine_${i}`,
           action: 'SELECT_MACHINE',
           payload: i,
           x: startX + i * (tabW + gap),
-          y: 124,
+          y: 659,
           width: tabW,
           height: 34,
         });
@@ -116,20 +119,19 @@
   }
 
   function drawGaugeBar(ctx, x, y, w, h, ratio, fillColor, sweetMinRatio = null, sweetMaxRatio = null) {
-    roundRect(ctx, x, y, w, h, 6);
+    roundRect(ctx, x, y, w, h, 5);
     ctx.fillStyle = 'rgba(7, 14, 26, 0.92)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(212, 163, 89, 0.32)';
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.35)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
     const clamped = clamp(ratio, 0, 1);
     if (clamped > 0.01) {
-      roundRect(ctx, x + 1.5, y + 1.5, Math.max(5, (w - 3) * clamped), h - 3, 5);
+      roundRect(ctx, x + 1.5, y + 1.5, Math.max(4, (w - 3) * clamped), h - 3, 4);
       ctx.fillStyle = fillColor;
       ctx.fill();
-      // Glass specular top strip
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
       ctx.fillRect(x + 3, y + 2, Math.max(2, (w - 6) * clamped), Math.max(2, h * 0.28));
     }
 
@@ -137,8 +139,8 @@
       const sx = x + w * clamp(sweetMinRatio, 0, 1);
       const sw = w * clamp(sweetMaxRatio - sweetMinRatio, 0, 1);
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.lineWidth = 1.4;
       ctx.strokeRect(sx, y - 1, sw, h + 2);
       ctx.restore();
     }
@@ -148,32 +150,41 @@
     ctx.save();
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     if (kind === 'flame') {
+      // Thermometer / thermal drop icon
       ctx.beginPath();
-      ctx.moveTo(x, y - 6);
-      ctx.quadraticCurveTo(x + 5, y, x + 3, y + 5);
-      ctx.quadraticCurveTo(x, y + 7, x - 3, y + 5);
-      ctx.quadraticCurveTo(x - 5, y, x, y - 6);
+      ctx.arc(x, y + 5, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      roundRect(ctx, x - 2.2, y - 7, 4.4, 10, 2);
       ctx.fill();
     } else if (kind === 'gauge') {
       ctx.beginPath();
-      ctx.arc(x, y + 1, 5.5, Math.PI, 0);
+      ctx.arc(x, y + 1, 6.5, Math.PI * 0.85, Math.PI * 0.15);
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(x, y + 1);
-      ctx.lineTo(x + 3.5, y - 3);
+      ctx.lineTo(x + 4.5, y - 3.5);
       ctx.stroke();
     } else if (kind === 'vial') {
+      const g = ctx.createRadialGradient(x, y + 2, 1, x, y + 2, 7);
+      g.addColorStop(0, '#fae8ff');
+      g.addColorStop(0.55, color);
+      g.addColorStop(1, '#581c87');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(x, y + 2, 4.5, 0, Math.PI * 2);
+      ctx.arc(x, y + 2, 6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillRect(x - 2, y - 5, 4, 4);
+      ctx.strokeStyle = '#fae8ff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(x - 2.5, y - 7, 5, 4);
     } else if (kind === 'drop') {
       ctx.beginPath();
       ctx.moveTo(x, y - 5);
-      ctx.quadraticCurveTo(x + 4.5, y + 2, x, y + 5);
-      ctx.quadraticCurveTo(x - 4.5, y + 2, x, y - 5);
+      ctx.quadraticCurveTo(x + 5, y + 2, x, y + 6);
+      ctx.quadraticCurveTo(x - 5, y + 2, x, y - 5);
       ctx.fill();
     } else if (kind === 'snow') {
       ctx.beginPath();
@@ -186,109 +197,122 @@
     ctx.restore();
   }
 
-  function renderTopBar(ctx, state, audio) {
+  /**
+   * Compact ornate top status ribbon matching Screens 05-09:
+   * [Aerin Medallion] [ Lv. X | Temp | PSI | Purity ]  [ Bottle X / N ]  [ Score & Quick Controls ]
+   */
+  function renderTopBar(ctx, state, audio, aerin) {
     const cfg = state.levelConfig;
-    drawFantasyPanel(ctx, 16, 10, 1248, 52, 11);
+    const m = state.machines[state.selectedMachineIndex] || state.machines[0];
+    const tColor = getTempColor(m.temperature, cfg);
 
-    // Level tag + objective
+    // Main horizontal fantasy status bar
+    drawFantasyPanel(ctx, 64, 16, 692, 44, 22);
+
+    // Aerin circular medallion overlapping left edge
+    if (aerin && typeof aerin.renderPortrait === 'function') {
+      aerin.renderPortrait(ctx, 48, 38, 28, state);
+    }
+
+    // Level tag
     ctx.fillStyle = COLORS.gold;
-    ctx.font = 'bold 16px "Georgia", "Trebuchet MS", serif';
-    ctx.fillText(`BASIN ${cfg.id} — ${cfg.name.toUpperCase()}`, 32, 32, 456);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '12px "Trebuchet MS", sans-serif';
-    ctx.fillText(cfg.objectiveText, 32, 51, 456);
+    ctx.font = 'bold 19px "Georgia", "Palatino Linotype", serif';
+    ctx.fillText(`Lv. ${cfg.id}`, 86, 45);
 
-    // Score crest
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
-    ctx.fillText('ALCHEMIST SCORE', 502, 26);
-    ctx.fillStyle = COLORS.gold;
-    ctx.font = 'bold 18px Consolas, monospace';
-    ctx.fillText(String(state.score).padStart(5, '0'), 502, 47);
+    // Temperature
+    drawMiniIcon(ctx, 'flame', 162, 38, tColor);
+    ctx.fillStyle = tColor;
+    ctx.font = 'bold 17px Consolas, monospace';
+    ctx.fillText(`${m.temperature.toFixed(0)}°C`, 176, 44);
 
-    // Ambient Temp pill
-    const ambColor =
+    // Steam Pressure
+    const pInSweet = m.steamPressure >= cfg.sweetPressureMin && m.steamPressure <= cfg.sweetPressureMax;
+    const pColor = m.steamPressure > cfg.sweetPressureMax + 10 ? COLORS.warnYellow : '#fde047';
+    drawMiniIcon(ctx, 'gauge', 268, 38, pColor);
+    ctx.fillStyle = pInSweet ? '#f8fafc' : COLORS.warnYellow;
+    ctx.fillText(`${m.steamPressure.toFixed(0)} PSI`, 284, 44);
+
+    // Purity + Required Min
+    const purOk = m.purity >= cfg.minPurity;
+    drawMiniIcon(ctx, 'drop', 392, 38, purOk ? '#4ade80' : COLORS.warnYellow);
+    ctx.fillStyle = purOk ? '#f8fafc' : COLORS.warnYellow;
+    ctx.font = 'bold 16px "Georgia", serif';
+    ctx.fillText(`Purity: ${m.purity.toFixed(0)}%`, 406, 44);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px Consolas, monospace';
+    ctx.fillText(`(>=${cfg.minPurity}%)`, 510, 43);
+
+    // Ambient cycle chip
+    const ambCol =
       state.ambientPhase === 'EXPANSION'
         ? '#fb923c'
         : state.ambientPhase === 'CONTRACTION'
           ? '#38bdf8'
           : '#34d399';
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
-    ctx.fillText(`AMBIENT (${state.ambientPhase})`, 616, 26);
-    ctx.fillStyle = ambColor;
-    ctx.font = 'bold 17px Consolas, monospace';
-    ctx.fillText(`${state.ambientTemperature.toFixed(1)}°C`, 616, 47);
+    ctx.fillStyle = ambCol;
+    ctx.font = 'bold 12px Consolas, monospace';
+    ctx.fillText(`${state.ambientPhase} ${state.ambientTemperature.toFixed(0)}°C`, 606, 43, 138);
 
-    // Completed Elixirs + per-rig crystals
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
-    ctx.fillText('PURE ELIXIRS', 784, 26);
-    ctx.fillStyle = COLORS.purityPurple;
-    ctx.font = 'bold 18px Consolas, monospace';
-    ctx.fillText(`${state.completedElixirs} / ${state.requiredElixirs}`, 784, 47);
+    // Floating Right Elixir Counter Capsule [ 🔮 0 / 3 ]
+    drawFantasyPanel(ctx, 770, 16, 128, 44, 22, '#c084fc');
+    drawMiniIcon(ctx, 'vial', 798, 38, '#c084fc');
+    ctx.fillStyle = '#faf5ff';
+    ctx.font = 'bold 19px "Georgia", serif';
+    ctx.fillText(`${state.completedElixirs} / ${state.requiredElixirs}`, 816, 45);
 
-    let dotX = 870;
-    state.machines.forEach((m) => {
-      const done = m.completedElixirs >= cfg.minElixirsPerMachine;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(dotX, 41, 6.5, 0, Math.PI * 2);
-      ctx.fillStyle = done ? COLORS.purityPurple : 'rgba(148,163,184,0.22)';
-      ctx.fill();
-      ctx.strokeStyle = done ? '#fae8ff' : '#64748b';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-      ctx.restore();
-      dotX += 19;
-    });
+    // Score Pill + Top-Right Quick Utility Buttons
+    drawFantasyPanel(ctx, 908, 16, 358, 44, 14);
+    ctx.fillStyle = COLORS.gold;
+    ctx.font = 'bold 15px Consolas, monospace';
+    ctx.fillText(`★ ${String(state.score).padStart(5, '0')}`, 920, 43);
 
-    // Top-right Action Buttons
     const btns = [
-      { x: 1004, w: 58, label: audio && audio.muted ? 'MUTE' : 'SFX' },
-      { x: 1068, w: 64, label: 'RETRY' },
-      { x: 1138, w: 58, label: 'PAUSE' },
-      { x: 1202, w: 60, label: 'MENU' },
+      { x: 1022, w: 68, label: audio && audio.muted ? 'MUTE' : 'SFX' },
+      { x: 1096, w: 72, label: 'RETRY' },
+      { x: 1174, w: 86, label: 'MENU' },
     ];
     btns.forEach((b) => {
-      roundRect(ctx, b.x, 18, b.w, 34, 7);
-      ctx.fillStyle = 'rgba(24, 42, 68, 0.92)';
+      roundRect(ctx, b.x, 20, b.w, 36, 9);
+      ctx.fillStyle = 'rgba(18, 38, 66, 0.92)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(231, 190, 116, 0.65)';
+      ctx.strokeStyle = 'rgba(230, 182, 85, 0.72)';
       ctx.lineWidth = 1.3;
       ctx.stroke();
       ctx.fillStyle = COLORS.textMain;
-      ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+      ctx.font = 'bold 12px "Georgia", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(b.label, b.x + b.w / 2, 39);
+      ctx.fillText(b.label, b.x + b.w * 0.5, 42);
       ctx.textAlign = 'left';
     });
   }
 
   function renderEruptionAndHintBanner(ctx, state) {
     const cfg = state.levelConfig;
-    const x = 28;
-    const y = 72;
-    const w = 910;
-    const h = 36;
-
     const isErupting = state.eruptionPhase === 'ERUPTING';
     const isBuilding = state.eruptionPhase === 'BUILDING';
-    roundRect(ctx, x, y, w, h, 9);
+
+    // Keep playfield open! Sleek semi-transparent top-center status strip
+    const x = 104;
+    const y = 66;
+    const w = 794;
+    const h = 26;
+
+    roundRect(ctx, x, y, w, h, 13);
     ctx.fillStyle = isErupting
-      ? 'rgba(127, 29, 29, 0.9)'
+      ? 'rgba(127, 29, 29, 0.88)'
       : isBuilding
-        ? 'rgba(120, 53, 15, 0.88)'
-        : 'rgba(10, 20, 34, 0.82)';
+        ? 'rgba(120, 53, 15, 0.84)'
+        : 'rgba(8, 17, 30, 0.68)';
     ctx.fill();
     ctx.strokeStyle = isErupting
       ? '#f87171'
       : isBuilding
         ? '#fbbf24'
-        : 'rgba(212, 163, 89, 0.45)';
-    ctx.lineWidth = 1.4;
+        : 'rgba(230, 182, 85, 0.35)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
+    ctx.textAlign = 'left';
     if (cfg.eruptionEnabled) {
       const badgeColor = isErupting
         ? '#fecaca'
@@ -298,305 +322,161 @@
             ? '#7dd3fc'
             : '#86efac';
       ctx.fillStyle = badgeColor;
-      ctx.font = 'bold 13px Consolas, monospace';
+      ctx.font = 'bold 12px Consolas, monospace';
       const timerStr = `${Math.max(0, state.eruptionTimer).toFixed(1)}s`;
-      ctx.fillText(`ERUPTION: ${state.eruptionPhase} (${timerStr})`, x + 14, y + 23);
+      ctx.fillText(`ERUPTION: ${state.eruptionPhase} (${timerStr})`, x + 16, y + 17);
 
       const hint = cfg.tutorialHints[Math.floor(state.elapsedTime / 7) % cfg.tutorialHints.length] || '';
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '12px "Trebuchet MS", sans-serif';
-      ctx.fillText(hint, x + 295, y + 22, w - 310);
+      ctx.fillText(hint, x + 260, y + 17, w - 276);
     } else {
-      const hints = cfg.tutorialHints;
-      const hint = hints[Math.floor(state.elapsedTime / 6.5) % hints.length] || cfg.description;
+      const hint =
+        cfg.tutorialHints[Math.floor(state.elapsedTime / 6.5) % cfg.tutorialHints.length] || cfg.objectiveText;
       ctx.fillStyle = COLORS.coolCyan;
-      ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-      ctx.fillText('AERIN NOTE:', x + 14, y + 22);
+      ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+      ctx.fillText('AERIN:', x + 14, y + 17);
       ctx.fillStyle = '#e2e8f0';
-      ctx.font = '13px "Trebuchet MS", sans-serif';
-      ctx.fillText(hint, x + 106, y + 22, w - 122);
+      ctx.font = '12px "Trebuchet MS", sans-serif';
+      ctx.fillText(hint, x + 64, y + 17, w - 80);
     }
   }
 
-  function renderInspectorPanel(ctx, state, aerin) {
+  /**
+   * Bottom-Left Pause Circle Button (||) + Sleek Bottom Alchemist Dock (matching Ref 05-09).
+   */
+  function renderBottomDock(ctx, state) {
     const cfg = state.levelConfig;
-    const px = 954;
-    const py = 72;
-    const pw = 310;
-    const ph = 574;
+    const m = state.machines[state.selectedMachineIndex] || state.machines[0];
 
-    drawFantasyPanel(ctx, px, py, pw, ph, 13);
+    // 1. Bottom-Left Ornate Pause Circle Button (Ref 05-09)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(42, 676, 25, 0, Math.PI * 2);
+    const pGrad = ctx.createLinearGradient(42, 651, 42, 701);
+    pGrad.addColorStop(0, '#12365d');
+    pGrad.addColorStop(1, '#071528');
+    ctx.fillStyle = pGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#e6b655';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
 
-    // Aerin live reactive portrait medallion in top-left of Inspector
-    if (aerin && typeof aerin.renderPortrait === 'function') {
-      aerin.renderPortrait(ctx, px + 34, py + 29, 20, state);
-    }
+    ctx.fillStyle = '#f8fafc';
+    roundRect(ctx, 33, 666, 6, 20, 2);
+    ctx.fill();
+    roundRect(ctx, 45, 666, 6, 20, 2);
+    ctx.fill();
+    ctx.restore();
 
-    ctx.fillStyle = COLORS.gold;
-    ctx.font = 'bold 14px "Georgia", "Trebuchet MS", serif';
-    ctx.fillText('ALEMBIC CONSOLE', px + 64, py + 27);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '11px "Trebuchet MS", sans-serif';
-    ctx.fillText(
-      state.overheating ? 'Aerin: Watch the heat!' : 'Aerin: Keep gauges in sweet spot',
-      px + 64,
-      py + 42
-    );
+    // 2. Main Bottom Alchemist Control Dock
+    drawFantasyPanel(ctx, 84, 646, 1182, 60, 14);
 
-    // Machine Tabs
-    const count = state.machines.length;
-    const startX = 970;
-    const availW = 274;
-    const gap = 6;
-    const tabW = (availW - gap * (count - 1)) / count;
+    // Machine Tabs (#1..#4)
+    const { count, startX, gap, tabW } = computeMachineTabLayout(state);
     for (let i = 0; i < count; i++) {
-      const m = state.machines[i];
+      const unit = state.machines[i];
       const tx = startX + i * (tabW + gap);
-      const ty = 124;
-      roundRect(ctx, tx, ty, tabW, 34, 7);
-      ctx.fillStyle = m.selected ? 'rgba(34, 211, 238, 0.22)' : 'rgba(20, 34, 54, 0.9)';
+      const ty = 659;
+      roundRect(ctx, tx, ty, tabW, 34, 8);
+      ctx.fillStyle = unit.selected ? 'rgba(14, 116, 144, 0.55)' : 'rgba(16, 29, 48, 0.9)';
       ctx.fill();
-      ctx.strokeStyle = m.overheating
+      ctx.strokeStyle = unit.overheating
         ? COLORS.critRed
-        : m.selected
+        : unit.selected
           ? COLORS.coolCyan
-          : 'rgba(212, 163, 89, 0.35)';
-      ctx.lineWidth = m.selected ? 2 : 1;
+          : 'rgba(230, 182, 85, 0.42)';
+      ctx.lineWidth = unit.selected ? 2 : 1.1;
       ctx.stroke();
 
-      ctx.fillStyle = getTempColor(m.temperature, cfg);
+      ctx.fillStyle = getTempColor(unit.temperature, cfg);
       ctx.beginPath();
-      ctx.arc(tx + 12, ty + 17, 4.5, 0, Math.PI * 2);
+      ctx.arc(tx + 12, ty + 17, 4, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = COLORS.textMain;
       ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-      ctx.fillText(`#${i + 1} (${m.completedElixirs})`, tx + 22, ty + 21);
+      ctx.fillText(`#${i + 1}(${unit.completedElixirs})`, tx + 21, ty + 21);
     }
 
-    const m = state.machines[state.selectedMachineIndex] || state.machines[0];
-    const tColor = getTempColor(m.temperature, cfg);
-    const tLabel = getTempLabel(m.temperature, cfg);
-
-    // Selected machine header
-    ctx.fillStyle = COLORS.gold;
-    ctx.font = 'bold 16px "Georgia", "Trebuchet MS", serif';
-    ctx.fillText(m.name, px + 16, 180);
-    ctx.fillStyle = m.routeBlocked ? COLORS.critRed : COLORS.safeGreen;
-    ctx.font = 'bold 12px Consolas, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(m.routeBlocked ? 'PIPE BLOCKED!' : 'STEAM ACTIVE', px + pw - 16, 180);
-    ctx.textAlign = 'left';
-
-    // 1. Flask Temperature
-    drawMiniIcon(ctx, 'flame', px + 22, 204, tColor);
+    // Steam Flow Bar + (-5% / +5%) Buttons
     ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-    ctx.fillText('FLASK TEMP', px + 34, 208);
-    ctx.fillStyle = tColor;
-    ctx.font = 'bold 14px Consolas, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${m.temperature.toFixed(1)}°C [${tLabel}]`, px + pw - 16, 208);
-    ctx.textAlign = 'left';
-    drawGaugeBar(
-      ctx,
-      px + 16,
-      216,
-      278,
-      14,
-      (m.temperature - 15) / (cfg.overheatTemp + 10 - 15),
-      tColor,
-      (cfg.sweetTempMin - 15) / (cfg.overheatTemp + 10 - 15),
-      (cfg.sweetTempMax - 15) / (cfg.overheatTemp + 10 - 15)
-    );
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = '11px "Trebuchet MS", sans-serif';
-    ctx.fillText(`Sweet Spot: ${cfg.sweetTempMin}-${cfg.sweetTempMax}°C | Shatter: ${cfg.overheatTemp}°C`, px + 16, 244);
-
-    // 2. Steam Pressure
-    const pInSweet = m.steamPressure >= cfg.sweetPressureMin && m.steamPressure <= cfg.sweetPressureMax;
-    const pColor = m.steamPressure > cfg.sweetPressureMax + 12 ? COLORS.warnYellow : COLORS.steamBlue;
-    drawMiniIcon(ctx, 'gauge', px + 22, 268, pColor);
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-    ctx.fillText('STEAM PRESSURE', px + 34, 272);
-    ctx.fillStyle = pInSweet ? COLORS.steamBlue : COLORS.warnYellow;
-    ctx.font = 'bold 14px Consolas, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${m.steamPressure.toFixed(0)} PSI`, px + pw - 16, 272);
-    ctx.textAlign = 'left';
-    drawGaugeBar(
-      ctx,
-      px + 16,
-      280,
-      278,
-      14,
-      m.steamPressure / 120,
-      pColor,
-      cfg.sweetPressureMin / 120,
-      cfg.sweetPressureMax / 120
-    );
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = '11px "Trebuchet MS", sans-serif';
-    ctx.fillText(`Optimal Band: ${cfg.sweetPressureMin}-${cfg.sweetPressureMax} PSI`, px + 16, 308);
-
-    // 3. Elixir Purity (Purple)
-    const purityOk = m.purity >= cfg.minPurity;
-    drawMiniIcon(ctx, 'vial', px + 22, 329, COLORS.purityPurple);
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-    ctx.fillText('ELIXIR PURITY', px + 34, 333);
-    ctx.fillStyle = purityOk ? COLORS.purityPurple : COLORS.warnYellow;
-    ctx.font = 'bold 14px Consolas, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${m.purity.toFixed(0)}% (Min ${cfg.minPurity}%)`, px + pw - 16, 333);
-    ctx.textAlign = 'left';
-    drawGaugeBar(ctx, px + 16, 341, 278, 14, m.purity / 100, COLORS.purityPurple, cfg.minPurity / 100, 1);
-
-    // 4. Condensation Progress
-    drawMiniIcon(ctx, 'drop', px + 22, 371, '#a78bfa');
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-    ctx.fillText('CONDENSATION', px + 34, 375);
-    ctx.fillStyle = '#a78bfa';
-    ctx.font = 'bold 14px Consolas, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${m.condensation.toFixed(0)}%`, px + pw - 16, 375);
-    ctx.textAlign = 'left';
-    drawGaugeBar(ctx, px + 16, 383, 162, 14, m.condensation / 100, '#8b5cf6');
-
-    // Steam Flow adjuster
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-    ctx.fillText(`STEAM FLOW: ${m.steamFlow.toFixed(0)}%`, px + 16, 419);
-    drawGaugeBar(ctx, px + 16, 427, 162, 12, m.steamFlow / 100, COLORS.steamBlue);
+    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.fillText(`FLOW: ${m.steamFlow.toFixed(0)}% [W/S]`, 356, 665);
+    drawGaugeBar(ctx, 356, 672, 102, 18, m.steamFlow / 100, COLORS.steamBlue);
 
     [
-      { x: 1144, label: '-5%' },
-      { x: 1198, label: '+5%' },
+      { x: 468, label: '-5%' },
+      { x: 514, label: '+5%' },
     ].forEach((b) => {
-      roundRect(ctx, b.x, 400, 46, 28, 6);
-      ctx.fillStyle = 'rgba(24, 52, 86, 0.94)';
+      roundRect(ctx, b.x, 659, 40, 34, 8);
+      ctx.fillStyle = 'rgba(18, 46, 78, 0.94)';
       ctx.fill();
       ctx.strokeStyle = COLORS.steamBlue;
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.fillStyle = COLORS.textMain;
       ctx.font = 'bold 12px Consolas, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(b.label, b.x + 23, 418);
+      ctx.fillText(b.label, b.x + 20, 680);
       ctx.textAlign = 'left';
     });
 
-    // Coolant Reserve bar
-    drawMiniIcon(ctx, 'snow', px + 22, 460, COLORS.coolCyan);
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-    ctx.fillText('CRYO COOLANT', px + 34, 464);
-    ctx.fillStyle = COLORS.coolCyan;
-    ctx.font = 'bold 13px Consolas, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${state.coolantEnergy.toFixed(0)}%`, px + pw - 16, 464);
-    ctx.textAlign = 'left';
-    drawGaugeBar(ctx, px + 16, 472, 278, 12, state.coolantEnergy / state.coolantMax, COLORS.coolCyan);
+    // Condensation Progress Bar
+    ctx.fillStyle = '#d8b4fe';
+    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.fillText(`CONDENSATION: ${m.condensation.toFixed(0)}%`, 572, 665);
+    drawGaugeBar(ctx, 572, 672, 148, 18, m.condensation / 100, '#9333ea');
 
-    // Overheat countdown or Batch summary
+    // Cryo Coolant Bar (or Overheat countdown warning!)
     if (m.overheating) {
-      const ratio = 1 - clamp(m.overheatTimer / cfg.overheatGraceSec, 0, 1);
+      const rem = Math.max(0, cfg.overheatGraceSec - m.overheatTimer);
       ctx.fillStyle = '#fecaca';
-      ctx.font = 'bold 12px Consolas, monospace';
-      ctx.fillText(
-        `SHATTER IN ${(cfg.overheatGraceSec - m.overheatTimer).toFixed(1)}s — COOL NOW!`,
-        px + 16,
-        508
-      );
-      drawGaugeBar(ctx, px + 16, 516, 278, 12, ratio, COLORS.critRed);
+      ctx.font = 'bold 11px Consolas, monospace';
+      ctx.fillText(`SHATTER IN ${rem.toFixed(1)}s — COOL!`, 736, 665);
+      drawGaugeBar(ctx, 736, 672, 222, 18, rem / cfg.overheatGraceSec, COLORS.critRed);
     } else {
-      ctx.fillStyle = COLORS.textMuted;
-      ctx.font = '12px "Trebuchet MS", sans-serif';
-      ctx.fillText(`Batch: ${m.completedElixirs} Pure | ${m.impureCount} Impure`, px + 16, 510);
-      if (state.routes.filter((r) => r.machineId === m.id).length > 1) {
-        const activeR = state.routes.find((r) => r.id === m.activeRouteId);
-        ctx.fillStyle = '#bae6fd';
-        ctx.fillText(`Route: ${activeR ? activeR.label : '-'} (Click wheel to swap)`, px + 16, 529);
-      }
+      ctx.fillStyle = COLORS.coolCyan;
+      ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+      ctx.fillText(`COOLANT: ${state.coolantEnergy.toFixed(0)}%`, 736, 665);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px Consolas, monospace';
+      ctx.fillText(
+        `Sweet ${cfg.sweetTempMin}-${cfg.sweetTempMax}°C | ${cfg.sweetPressureMin}-${cfg.sweetPressureMax}PSI`,
+        826,
+        665,
+        136
+      );
+      drawGaugeBar(ctx, 736, 672, 222, 18, state.coolantEnergy / state.coolantMax, COLORS.coolCyan);
     }
 
-    // Vent & Cool Action Buttons
-    roundRect(ctx, 970, 548, 132, 42, 9);
-    ctx.fillStyle = m.ventingActive ? 'rgba(56, 189, 248, 0.42)' : 'rgba(14, 116, 144, 0.72)';
+    // Vent & Cool Primary Dock Action Buttons
+    roundRect(ctx, 974, 656, 136, 40, 10);
+    ctx.fillStyle = m.ventingActive ? 'rgba(56, 189, 248, 0.5)' : 'rgba(14, 96, 132, 0.88)';
     ctx.fill();
-    ctx.strokeStyle = COLORS.steamBlue;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = m.ventingActive ? '#fde047' : COLORS.steamBlue;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
     ctx.fillStyle = COLORS.textMain;
-    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 13px "Georgia", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('VENT [SPACE]', 1036, 574);
+    ctx.fillText('VENT [SPACE]', 1042, 681);
 
-    roundRect(ctx, 1112, 548, 132, 42, 9);
-    ctx.fillStyle = m.coolingActive ? 'rgba(34, 211, 238, 0.44)' : 'rgba(29, 78, 216, 0.72)';
+    roundRect(ctx, 1118, 656, 136, 40, 10);
+    ctx.fillStyle = m.coolingActive ? 'rgba(34, 211, 238, 0.5)' : 'rgba(29, 78, 216, 0.88)';
     ctx.fill();
-    ctx.strokeStyle = COLORS.coolCyan;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = m.coolingActive ? '#fde047' : COLORS.coolCyan;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
     ctx.fillStyle = COLORS.textMain;
-    ctx.fillText('COOL [C]', 1178, 574);
+    ctx.fillText('COOL [C]', 1186, 681);
     ctx.textAlign = 'left';
-
-    // Game Status footer inside Inspector
-    roundRect(ctx, 970, 600, 274, 36, 8);
-    ctx.fillStyle = 'rgba(8, 16, 28, 0.9)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(212, 163, 89, 0.35)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '11px "Trebuchet MS", sans-serif';
-    const msg = state.statusMessage.length > 42 ? state.statusMessage.slice(0, 41) + '...' : state.statusMessage;
-    ctx.fillText(msg, 980, 622);
-  }
-
-  function renderControlsStrip(ctx) {
-    drawFantasyPanel(ctx, 16, 656, 1248, 48, 11);
-
-    const controls = [
-      ['W / UP', '+Steam Flow'],
-      ['S / DOWN', '-Steam Flow'],
-      ['SPACE', 'Vent Pressure'],
-      ['C', 'Cool Flask'],
-      ['CLICK / 1-4', 'Select Rig / Route Valve'],
-      ['R', 'Restart'],
-      ['ESC', 'Pause'],
-    ];
-
-    let x = 28;
-    controls.forEach(([key, desc]) => {
-      ctx.font = 'bold 11px Consolas, monospace';
-      const kw = ctx.measureText(key).width + 14;
-      roundRect(ctx, x, 667, kw, 25, 6);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(212, 163, 89, 0.58)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = COLORS.gold;
-      ctx.fillText(key, x + 7, 684);
-
-      x += kw + 7;
-      ctx.fillStyle = COLORS.textMain;
-      ctx.font = '12px "Trebuchet MS", sans-serif';
-      ctx.fillText(desc, x, 684);
-      x += ctx.measureText(desc).width + 20;
-    });
   }
 
   function renderHUD(ctx, state, audio, aerin = null) {
-    renderTopBar(ctx, state, audio);
+    renderTopBar(ctx, state, audio, aerin);
     renderEruptionAndHintBanner(ctx, state);
-    renderInspectorPanel(ctx, state, aerin);
-    renderControlsStrip(ctx);
+    renderBottomDock(ctx, state);
   }
 
   const HUD = {

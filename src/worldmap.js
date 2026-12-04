@@ -10,57 +10,52 @@
   const REGIONS = [
     {
       id: 1,
-      x: 206,
-      y: 446,
+      x: 186,
+      y: 532,
+      plaqueDy: 24,
       accent: '#34d399',
       theme: 'emerald',
-      biome: 'Emerald Valley',
-      landmark: 'Waterfalls & Ancient Bridge',
     },
     {
       id: 2,
-      x: 424,
-      y: 282,
+      x: 384,
+      y: 306,
+      plaqueDy: 24,
       accent: '#22d3ee',
       theme: 'crystal',
-      biome: 'Crystal Caverns',
-      landmark: 'Turquoise Cavern & Lake',
     },
     {
       id: 3,
-      x: 642,
-      y: 444,
+      x: 645,
+      y: 516,
+      plaqueDy: 26,
       accent: '#fb923c',
       theme: 'inferno',
-      biome: 'Caldera Ridge',
-      landmark: 'Volcanic Lava Rivers',
     },
     {
       id: 4,
-      x: 868,
-      y: 266,
+      x: 906,
+      y: 288,
+      plaqueDy: 26,
       accent: '#fbbf24',
       theme: 'works',
-      biome: 'Copper Vaults',
-      landmark: 'Abandoned Gear Towers',
     },
     {
       id: 5,
-      x: 1085,
-      y: 392,
+      x: 1128,
+      y: 522,
+      plaqueDy: 26,
       accent: '#fde047',
       theme: 'eternal',
-      biome: 'Royal Citadel',
-      landmark: 'The Eternal Geyser',
     },
   ];
 
-  // Control points matching the geographical roads in kingdom-atlas-terrain.svg
+  // Control points matching winding trails & bridges in kingdom-world-map.png
   const PATH_SEGMENTS = [
-    { from: 1, to: 2, cx: 295, cy: 342 },
-    { from: 2, to: 3, cx: 545, cy: 356 },
-    { from: 3, to: 4, cx: 768, cy: 350 },
-    { from: 4, to: 5, cx: 988, cy: 326 },
+    { from: 1, to: 2, cx: 286, cy: 405 },
+    { from: 2, to: 3, cx: 512, cy: 388 },
+    { from: 3, to: 4, cx: 778, cy: 382 },
+    { from: 4, to: 5, cx: 1032, cy: 388 },
   ];
 
   function quadPt(a, cx, cy, b, t) {
@@ -71,43 +66,101 @@
     };
   }
 
+  function drawScrollPlaque(ctx, cx, cy, w, h, title, unlocked, completed, hovered) {
+    const x = cx - w * 0.5;
+    const y = cy - h * 0.5;
+    ctx.save();
+
+    // Soft cast shadow
+    HUD.roundRect(ctx, x + 3, y + 5, w, h, 8);
+    ctx.fillStyle = 'rgba(4, 9, 18, 0.58)';
+    ctx.fill();
+
+    // Main aged parchment banner
+    const paper = ctx.createLinearGradient(x, y, x, y + h);
+    if (!unlocked) {
+      paper.addColorStop(0, '#64748b');
+      paper.addColorStop(1, '#334155');
+    } else if (hovered) {
+      paper.addColorStop(0, '#fff4cf');
+      paper.addColorStop(1, '#f3ca7a');
+    } else {
+      paper.addColorStop(0, '#fae5be');
+      paper.addColorStop(1, '#dfb879');
+    }
+    HUD.roundRect(ctx, x + 8, y, w - 16, h, 6);
+    ctx.fillStyle = paper;
+    ctx.fill();
+    ctx.strokeStyle = hovered ? '#fef08a' : completed ? '#f59e0b' : unlocked ? '#78350f' : '#1e293b';
+    ctx.lineWidth = hovered ? 2.6 : 1.8;
+    ctx.stroke();
+
+    // Side scroll curl caps
+    [x, x + w - 12].forEach((rx) => {
+      HUD.roundRect(ctx, rx, y - 3, 12, h + 6, 4);
+      ctx.fillStyle = unlocked ? '#92400e' : '#475569';
+      ctx.fill();
+      ctx.strokeStyle = '#29150b';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    });
+
+    // Landmark Title (supports 1 or 2 clean lines)
+    ctx.textAlign = 'center';
+    ctx.fillStyle = unlocked ? '#1c0d04' : '#e2e8f0';
+    ctx.font = 'bold 14px "Georgia", "Palatino Linotype", serif';
+    ctx.fillText(title, cx, cy + 5, w - 34);
+
+    // Top status crest on scroll (Gold Star if Completed, Glowing Pin if Unlocked, Lock/X if Locked)
+    const badgeY = y - 10;
+    ctx.beginPath();
+    ctx.arc(cx, badgeY, 12, 0, Math.PI * 2);
+    ctx.fillStyle = completed ? '#d97706' : unlocked ? '#0369a1' : '#0f172a';
+    ctx.fill();
+    ctx.strokeStyle = hovered ? '#fef08a' : completed ? '#fde68a' : unlocked ? '#5ce1e6' : '#64748b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = completed ? '#fffbeb' : unlocked ? '#e0f2fe' : '#94a3b8';
+    ctx.font = 'bold 11px Consolas, monospace';
+    ctx.fillText(completed ? '★' : unlocked ? '✦' : 'X', cx, badgeY + 4);
+
+    ctx.restore();
+  }
+
   class WorldMap {
     constructor() {
+      this.mapImg = null;
       this.terrainImg = null;
       this.gearImg = null;
-      this.silverGearImg = null;
       if (typeof Image !== 'undefined') {
+        this.mapImg = new Image();
+        this.mapImg.src = 'assets/ui/kingdom-world-map.png';
         this.terrainImg = new Image();
         this.terrainImg.src = 'assets/ui/kingdom-atlas-terrain.svg';
         this.gearImg = new Image();
         this.gearImg.src = 'assets/machines/pressure-gauge/gear-gold.svg';
-        this.silverGearImg = new Image();
-        this.silverGearImg.src = 'assets/machines/pressure-gauge/gear-silver.svg';
       }
 
-      this.openAnim = 0; // 0 -> 1 smooth zoom/fade reveal
-      this.aerinPos = { x: REGIONS[0].x - 52, y: REGIONS[0].y + 14 };
+      this.openAnim = 0;
+      this.aerinPos = { x: REGIONS[0].x - 72, y: REGIONS[0].y + 8 };
       this.aerinFacing = 1;
       this.aerinWalking = false;
       this.activeRegionId = 1;
       this.hoveredRegionId = null;
+      this.pendingSelect = null;
 
-      this.pendingSelect = null; // { levelId, timer, duration }
-      this.discoveryPulse = 0;
-
-      // Ambient floating map motes & clouds
       this.clouds = [
-        { x: 140, y: 120, scale: 1.05, speed: 11 },
-        { x: 680, y: 92, scale: 0.85, speed: 8 },
-        { x: 1080, y: 148, scale: 0.95, speed: 10 },
+        { x: 180, y: 74, scale: 1.0, speed: 9 },
+        { x: 760, y: 58, scale: 0.85, speed: 7 },
       ];
       this.motes = [];
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < 24; i++) {
         this.motes.push({
-          x: 90 + (i * 41) % 1100,
-          y: 150 + (i * 59) % 420,
+          x: 70 + (i * 49) % 1140,
+          y: 120 + (i * 43) % 480,
           phase: i * 0.7,
-          color: i % 3 === 0 ? '#fde047' : i % 2 === 0 ? '#5ce1e6' : '#c084fc',
+          color: i % 3 === 0 ? '#fde047' : i % 2 === 0 ? '#67e8f9' : '#c084fc',
         });
       }
     }
@@ -118,10 +171,9 @@
       const targetId = clamp(unlockedLevel || 1, 1, REGIONS.length);
       this.activeRegionId = targetId;
       const target = REGIONS[targetId - 1];
-      this.aerinPos.x = target.x - 52;
-      this.aerinPos.y = target.y + 14;
+      this.aerinPos.x = target.x - 72;
+      this.aerinPos.y = target.y + 8;
       this.aerinWalking = false;
-      this.discoveryPulse = 1.6;
     }
 
     triggerRegionLaunch(levelId, onComplete) {
@@ -130,7 +182,7 @@
       this.pendingSelect = {
         levelId,
         timer: 0,
-        duration: 0.42,
+        duration: 0.38,
         onComplete,
       };
     }
@@ -142,42 +194,37 @@
         if (node.id <= unlockedLevel) {
           boxes.push({
             id: `lvl_card_${node.id}`,
-            action: 'START_LEVEL',
+            action: 'OPEN_LEVEL_INTRO',
             payload: node.id,
-            x: node.x - 84,
-            y: node.y - 72,
-            width: 168,
-            height: 148,
+            x: node.x - 94,
+            y: node.y - 68,
+            width: 188,
+            height: 126,
           });
         }
       }
-      boxes.push({ id: 'lvl_back', action: 'OPEN_MENU', x: 540, y: 650, width: 200, height: 42 });
+      boxes.push({ id: 'lvl_back', action: 'OPEN_MENU', x: 26, y: 654, width: 190, height: 46 });
       return boxes;
     }
 
     update(dt, unlockedLevel, pointerX, pointerY) {
-      this.openAnim = Math.min(1, this.openAnim + dt * 2.4);
-      if (this.discoveryPulse > 0) {
-        this.discoveryPulse = Math.max(0, this.discoveryPulse - dt);
-      }
+      this.openAnim = Math.min(1, this.openAnim + dt * 2.5);
 
-      // Drift clouds slowly
       for (let i = 0; i < this.clouds.length; i++) {
         const c = this.clouds[i];
         c.x += c.speed * dt;
         if (c.x > 1380) c.x = -120;
       }
 
-      // Update hovered region (even locked regions show preview details!)
       this.hoveredRegionId = null;
       for (let i = 0; i < REGIONS.length; i++) {
         const r = REGIONS[i];
         if (
           Collision.pointInRect(pointerX, pointerY, {
-            x: r.x - 84,
-            y: r.y - 72,
-            width: 168,
-            height: 148,
+            x: r.x - 94,
+            y: r.y - 68,
+            width: 188,
+            height: 126,
           })
         ) {
           this.hoveredRegionId = r.id;
@@ -188,16 +235,14 @@
         }
       }
 
-      // Move Aerin smoothly toward activeRegionId along geographical destination
       const destNode = REGIONS[clamp(this.activeRegionId, 1, REGIONS.length) - 1];
-      const tx = destNode.x - 52;
-      const ty = destNode.y + 14;
+      const tx = destNode.x - 72;
+      const ty = destNode.y + 8;
       const dx = tx - this.aerinPos.x;
       const dy = ty - this.aerinPos.y;
       const dist = Math.hypot(dx, dy);
       if (dist > 3) {
-        const speed = 260;
-        const step = Math.min(dist, speed * dt);
+        const step = Math.min(dist, 280 * dt);
         this.aerinPos.x += (dx / dist) * step;
         this.aerinPos.y += (dy / dist) * step;
         this.aerinFacing = dx >= 0 ? 1 : -1;
@@ -208,7 +253,6 @@
         this.aerinWalking = false;
       }
 
-      // Handle region selection transition animation -> launch level
       if (this.pendingSelect) {
         this.pendingSelect.timer += dt;
         if (this.pendingSelect.timer >= this.pendingSelect.duration) {
@@ -229,146 +273,90 @@
       ctx.scale(zoom, zoom);
       ctx.translate(-640, -360);
 
-      // 1. Illustrated Kingdom Continent Terrain
-      if (this.terrainImg && this.terrainImg.complete && this.terrainImg.naturalWidth > 0) {
+      // 1. Rich Painted Kingdom World Map Panorama
+      if (this.mapImg && this.mapImg.complete && this.mapImg.naturalWidth > 0) {
+        ctx.drawImage(this.mapImg, 0, 0, 1280, 720);
+      } else if (this.terrainImg && this.terrainImg.complete && this.terrainImg.naturalWidth > 0) {
         ctx.drawImage(this.terrainImg, 0, 0, 1280, 720);
       } else {
         ctx.fillStyle = '#0f2942';
         ctx.fillRect(0, 0, 1280, 720);
       }
 
-      // 2. Living Geographical & Environmental Animations
-      // Region 1: Flowing river sparkles & twin waterfall mist
+      // 2. Living Atmospheric Animations on the 5 Landmarks
       ctx.save();
+      // Emerald Springs waterfall foam & sparkles
       for (let i = 0; i < 5; i++) {
-        const t = (time * 0.55 + i * 0.2) % 1;
-        const rx = 212 - Math.sin(t * Math.PI) * 20 + t * 64;
-        const ry = 352 + t * 172;
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+        const p = (time * 0.65 + i * 0.2) % 1;
+        ctx.fillStyle = `rgba(224, 242, 254, ${(1 - p) * 0.78})`;
         ctx.beginPath();
-        ctx.arc(rx, ry, 2.8, 0, Math.PI * 2);
+        ctx.arc(178 + Math.sin(p * 4 + i) * 14, 410 + p * 100, 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.45)';
+      // Crystal Caverns cyan shimmer
+      const crysGlow = ctx.createRadialGradient(384, 275, 4, 384, 275, 70);
+      crysGlow.addColorStop(0, `rgba(34, 211, 238, ${0.22 + Math.sin(time * 3) * 0.1})`);
+      crysGlow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = crysGlow;
       ctx.beginPath();
-      ctx.ellipse(212, 350, 26 + Math.sin(time * 5) * 4, 8, 0, 0, Math.PI * 2);
+      ctx.arc(384, 275, 70, 0, Math.PI * 2);
       ctx.fill();
 
-      // Region 2: Pulsing crystal radiance & lake shimmer
-      const crysAlpha = 0.28 + Math.sin(time * 3.2) * 0.14;
-      const crysHalo = ctx.createRadialGradient(424, 286, 6, 424, 286, 76);
-      crysHalo.addColorStop(0, `rgba(34, 211, 238, ${crysAlpha})`);
-      crysHalo.addColorStop(0.55, `rgba(168, 85, 247, ${crysAlpha * 0.5})`);
-      crysHalo.addColorStop(1, 'rgba(34, 211, 238, 0)');
-      ctx.fillStyle = crysHalo;
-      ctx.beginPath();
-      ctx.arc(424, 286, 76, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Region 3: Rising volcanic smoke & glowing caldera embers
+      // Inferno Basin rising volcanic embers
       for (let s = 0; s < 4; s++) {
-        const prog = (time * 0.42 + s * 0.25) % 1;
-        ctx.fillStyle = `rgba(148, 163, 184, ${(1 - prog) * 0.36})`;
+        const sp = (time * 0.45 + s * 0.25) % 1;
+        ctx.fillStyle = `rgba(253, 186, 116, ${(1 - sp) * 0.85})`;
         ctx.beginPath();
-        ctx.arc(641 + Math.sin(prog * 5 + s) * 11, 350 - prog * 56, 8 + prog * 15, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = `rgba(253, 186, 116, ${(1 - prog) * 0.9})`;
-        ctx.beginPath();
-        ctx.arc(641 + Math.cos(prog * 6 + s) * 16, 354 - prog * 44, 2.4, 0, Math.PI * 2);
+        ctx.arc(645 + Math.cos(sp * 5 + s) * 16, 405 - sp * 46, 2.4, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Region 4: Rotating steampunk observatory gears & chimney steam puffs
+      // Forgotten Alchemy Works rotating clocktower gear
       if (this.gearImg && this.gearImg.complete && this.gearImg.naturalWidth > 0) {
-        const secondaryGear =
-          this.silverGearImg && this.silverGearImg.complete && this.silverGearImg.naturalWidth > 0
-            ? this.silverGearImg
-            : this.gearImg;
-        [
-          [secondaryGear, 824, 230, 12, 0.55],
-          [this.gearImg, 904, 224, 16, -0.42],
-        ].forEach(([img, gx, gy, gr, spd]) => {
-          ctx.save();
-          ctx.translate(gx, gy);
-          ctx.rotate(time * spd);
-          ctx.drawImage(img, -gr, -gr, gr * 2, gr * 2);
-          ctx.restore();
-        });
-      }
-      for (let c = 0; c < 3; c++) {
-        const cp = (time * 0.5 + c * 0.33) % 1;
-        ctx.fillStyle = `rgba(226, 232, 240, ${(1 - cp) * 0.34})`;
-        ctx.beginPath();
-        ctx.arc(942 + cp * 16, 170 - cp * 36, 5 + cp * 10, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save();
+        ctx.translate(888, 178);
+        ctx.rotate(time * 0.48);
+        ctx.drawImage(this.gearImg, -12, -12, 24, 24);
+        ctx.restore();
       }
 
-      // Region 5: Golden Eternal Geyser radiance, sky-fall splashes & arcane fountain
-      const etHalo = ctx.createRadialGradient(1085, 392, 6, 1085, 392, 88 + Math.sin(time * 3) * 8);
-      etHalo.addColorStop(0, 'rgba(250, 204, 21, 0.48)');
-      etHalo.addColorStop(0.55, 'rgba(168, 85, 247, 0.22)');
-      etHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = etHalo;
-      ctx.beginPath();
-      ctx.arc(1085, 392, 96, 0, Math.PI * 2);
-      ctx.fill();
-      for (let f = 0; f < 4; f++) {
-        const fp = (time * 0.85 + f * 0.25) % 1;
-        ctx.fillStyle = `rgba(254, 240, 138, ${(1 - fp) * 0.82})`;
+      // Eternal Geyser golden fountain shimmer
+      for (let f = 0; f < 5; f++) {
+        const fp = (time * 0.75 + f * 0.2) % 1;
+        ctx.fillStyle = `rgba(254, 240, 138, ${(1 - fp) * 0.88})`;
         ctx.beginPath();
-        ctx.arc(1085 + Math.sin(fp * 5 + f) * 7, 388 - fp * 48, 3.5 + (1 - fp) * 2.5, 0, Math.PI * 2);
+        ctx.arc(1178 + Math.sin(fp * 5 + f) * 8, 390 - fp * 115, 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.42)';
-      ctx.beginPath();
-      ctx.ellipse(1012, 468, 16 + Math.sin(time * 4.5) * 3, 5, 0, 0, Math.PI * 2);
-      ctx.ellipse(1154, 470, 16 + Math.cos(time * 4.5) * 3, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Atmospheric Diagonal Sunlight Shafts over the Kingdom
-      const sunGrad = ctx.createLinearGradient(120, 0, 880, 560);
-      sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.09)');
-      sunGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.04)');
-      sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = sunGrad;
-      ctx.beginPath();
-      ctx.moveTo(140, 0);
-      ctx.lineTo(420, 0);
-      ctx.lineTo(980, 720);
-      ctx.lineTo(540, 720);
-      ctx.closePath();
-      ctx.fill();
       ctx.restore();
 
-      // 3. Natural Geographical Glowing Energy Paths Connecting Regions
+      // 3. Traveling Golden Ley-Line Particles Along Unlocked Trails
       PATH_SEGMENTS.forEach((seg) => {
+        if (seg.to > unlockedLevel) return;
         const a = REGIONS[seg.from - 1];
         const b = REGIONS[seg.to - 1];
-        const pathUnlocked = seg.to <= unlockedLevel;
         ctx.save();
-        if (pathUnlocked) {
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.quadraticCurveTo(seg.cx, seg.cy, b.x, b.y);
-          ctx.strokeStyle = 'rgba(253, 224, 71, 0.42)';
-          ctx.lineWidth = 7;
-          ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo(seg.cx, seg.cy, b.x, b.y);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.36)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([8, 8]);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
-          // Traveling magical light wisps along the road
-          for (let p = 0; p < 3; p++) {
-            const t = (time * 0.45 + p * 0.33) % 1;
-            const pt = quadPt(a, seg.cx, seg.cy, b, t);
-            ctx.fillStyle = '#fef08a';
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
-            ctx.fill();
-          }
+        for (let p = 0; p < 3; p++) {
+          const t = (time * 0.42 + p * 0.33) % 1;
+          const pt = quadPt(a, seg.cx, seg.cy, b, t);
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 3.6, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
       });
 
-      // 4. Interactive Region Landmark Markers & Progression States
+      // 4. Interactive Ornate Parchment Region Plaques (matching Ref 03)
       REGIONS.forEach((node) => {
         const lvl = Levels.LEVELS.find((l) => l.id === node.id);
         const unlocked = node.id <= unlockedLevel;
@@ -376,212 +364,147 @@
         const hovered = this.hoveredRegionId === node.id;
         const isLaunching = this.pendingSelect && this.pendingSelect.levelId === node.id;
 
-        ctx.save();
         if (!unlocked) {
-          // Misty veil over locked region
-          const mist = ctx.createRadialGradient(node.x, node.y, 12, node.x, node.y, 88);
-          mist.addColorStop(0, 'rgba(10, 18, 32, 0.52)');
-          mist.addColorStop(1, 'rgba(10, 18, 32, 0)');
+          // Subtle dusk mist over locked biome
+          const mist = ctx.createRadialGradient(node.x, node.y - 20, 12, node.x, node.y - 20, 105);
+          mist.addColorStop(0, 'rgba(6, 12, 24, 0.46)');
+          mist.addColorStop(1, 'rgba(6, 12, 24, 0)');
           ctx.fillStyle = mist;
           ctx.beginPath();
-          ctx.arc(node.x, node.y, 88, 0, Math.PI * 2);
+          ctx.arc(node.x, node.y - 20, 105, 0, Math.PI * 2);
           ctx.fill();
-        } else {
-          // Soft magical beacon & hover glow
-          const rad = hovered || isLaunching ? 68 : 48;
-          const glow = ctx.createRadialGradient(node.x, node.y, 4, node.x, node.y, rad);
-          glow.addColorStop(0, hovered ? 'rgba(253, 230, 138, 0.52)' : 'rgba(92, 225, 230, 0.25)');
+        } else if (hovered || isLaunching) {
+          const glow = ctx.createRadialGradient(node.x, node.y, 6, node.x, node.y, 88);
+          glow.addColorStop(0, 'rgba(253, 230, 138, 0.45)');
           glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(node.x, node.y, rad, 0, Math.PI * 2);
+          ctx.arc(node.x, node.y, 88, 0, Math.PI * 2);
           ctx.fill();
-
-          // Active geyser plume on completed or hovered unlocked regions
-          if (completed || hovered) {
-            for (let g = 0; g < 3; g++) {
-              const gp = (time * 0.9 + g * 0.33 + node.id * 0.2) % 1;
-              ctx.fillStyle = completed ? `rgba(192, 132, 252, ${(1 - gp) * 0.72})` : `rgba(125, 211, 252, ${(1 - gp) * 0.65})`;
-              ctx.beginPath();
-              ctx.arc(node.x + Math.sin(gp * 4 + g) * 4, node.y - 12 - gp * 34, 4 + gp * 5, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
         }
 
-        // Compact Carved Milestone Pin at Region Heart (not a giant circle covering terrain!)
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, hovered ? 21 : 17, 0, Math.PI * 2);
-        ctx.fillStyle = !unlocked ? 'rgba(15, 23, 42, 0.88)' : completed ? '#4c1d95' : '#0e7490';
-        ctx.fill();
-        ctx.lineWidth = hovered ? 3.2 : 2.2;
-        ctx.strokeStyle = !unlocked ? '#64748b' : hovered ? '#fde047' : node.accent;
-        ctx.stroke();
-
-        ctx.fillStyle = !unlocked ? '#94a3b8' : '#fef08a';
-        ctx.font = 'bold 14px "Georgia", "Trebuchet MS", serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(unlocked ? String(node.id) : 'X', node.x, node.y + 5);
-
-        // Completion Star Crest above Completed Regions
-        if (completed) {
-          ctx.fillStyle = '#fde047';
-          ctx.strokeStyle = '#451a03';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(node.x + 15, node.y - 14, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
-
-        // Elegant Floating Ribbon Label directly below Landmark
-        HUD.roundRect(ctx, node.x - 76, node.y + 24, 152, 24, 7);
-        ctx.fillStyle = unlocked ? 'rgba(8, 18, 32, 0.88)' : 'rgba(15, 23, 42, 0.76)';
-        ctx.fill();
-        ctx.strokeStyle = hovered ? '#fde047' : unlocked ? 'rgba(212, 163, 89, 0.65)' : 'rgba(100, 116, 139, 0.35)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.fillStyle = unlocked ? '#fde68a' : '#94a3b8';
-        ctx.font = 'bold 11px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText(lvl.name, node.x, node.y + 40, 142);
-
-        // Selection ring burst when clicked
-        if (isLaunching) {
-          const p = this.pendingSelect.timer / this.pendingSelect.duration;
-          ctx.strokeStyle = `rgba(253, 224, 71, ${1 - p})`;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, 20 + p * 48, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        ctx.restore();
+        drawScrollPlaque(
+          ctx,
+          node.x,
+          node.y + node.plaqueDy,
+          190,
+          44,
+          `${lvl.id}. ${lvl.name}`,
+          unlocked,
+          completed,
+          hovered
+        );
       });
 
-      // 5. Drifting Clouds & Floating Magical Particles
+      // 5. Subtle drifting clouds & sunlit motes
       for (let i = 0; i < this.clouds.length; i++) {
         const c = this.clouds[i];
-        engine.drawCloud(ctx, c.x, c.y, c.scale, 0.22);
+        engine.drawCloud(ctx, c.x, c.y, c.scale, 0.16);
       }
       for (let i = 0; i < this.motes.length; i++) {
         const m = this.motes[i];
         ctx.save();
-        ctx.globalAlpha = 0.35 + Math.sin(time * 2.5 + m.phase) * 0.25;
+        ctx.globalAlpha = 0.28 + Math.sin(time * 2.5 + m.phase) * 0.2;
         ctx.fillStyle = m.color;
         ctx.beginPath();
-        ctx.arc(m.x, m.y + Math.sin(time * 1.4 + m.phase) * 8, 2.2, 0, Math.PI * 2);
+        ctx.arc(m.x, m.y + Math.sin(time * 1.4 + m.phase) * 7, 2.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // 6. Animated Aerin Explorer Walking/Standing Along Geographical Paths
+      // 6. Aerin Explorer Standing/Walking Beside Active Region
       if (engine.aerin) {
         const pose = this.pendingSelect ? 'VICTORY' : this.aerinWalking ? 'WALK' : 'IDLE';
         const prevFacing = engine.aerin.facing;
         engine.aerin.facing = this.aerinFacing;
-        engine.aerin.render(ctx, this.aerinPos.x, this.aerinPos.y, 0.72, pose);
+        engine.aerin.render(ctx, this.aerinPos.x, this.aerinPos.y, 0.85, pose);
         engine.aerin.facing = prevFacing;
       }
 
-      ctx.restore(); // exit subtle map zoom transform
+      ctx.restore();
 
       // =========================================================================
-      // 7. INTEGRATED FANTASY MAP UI (Title, Progress, Legend, Hover Detail, Back)
+      // 7. INTEGRATED REF 03 MAP CHROME ("4 / 5 Restored", "Back to Menu", Info)
       // =========================================================================
-      // Subtle Ornate Gilded Cartography Inner Frame & Corner Flourishes
+      // Top-left Kingdom Map Banner Ribbon
       ctx.save();
-      ctx.strokeStyle = 'rgba(212, 163, 89, 0.36)';
+      HUD.roundRect(ctx, 20, 16, 405, 44, 12);
+      ctx.fillStyle = 'rgba(7, 17, 32, 0.78)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(230, 182, 85, 0.75)';
       ctx.lineWidth = 1.6;
-      HUD.roundRect(ctx, 16, 16, 1248, 688, 12);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(253, 230, 138, 0.58)';
-      ctx.lineWidth = 2;
-      [
-        [24, 24, 1, 1],
-        [1256, 24, -1, 1],
-        [24, 696, 1, -1],
-        [1256, 696, -1, -1],
-      ].forEach(([cx, cy, sx, sy]) => {
-        ctx.beginPath();
-        ctx.moveTo(cx, cy + sy * 22);
-        ctx.lineTo(cx, cy);
-        ctx.lineTo(cx + sx * 22, cy);
-        ctx.stroke();
-      });
-      ctx.restore();
-
-      // Top Title Banner
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(6, 12, 22, 0.72)';
-      ctx.font = 'bold 34px "Georgia", "Trebuchet MS", serif';
-      ctx.fillText('ATLAS OF THE GEYSER KINGDOM', 642, 54);
       ctx.fillStyle = '#fde68a';
-      ctx.fillText('ATLAS OF THE GEYSER KINGDOM', 640, 52);
-
-      // Exploration Progress Indicator
-      ctx.fillStyle = '#bae6fd';
-      ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
-      ctx.fillText(
-        `Exploration Progress: ${unlockedLevel} / ${Levels.TOTAL_LEVELS} Basins Discovered  |  ${completedUpTo} Restored`,
-        640,
-        78
-      );
+      ctx.font = 'bold 21px "Georgia", "Palatino Linotype", serif';
+      ctx.fillText('Atlas of the Geyser Kingdom', 38, 45);
       ctx.restore();
 
-      // Sleek Region Details Ribbon on Hover (or Active Region)
+      // Top-right "X / 5 Restored" Gold Star Crest (Ref 03)
+      ctx.save();
+      HUD.drawFantasyPanel(ctx, 1082, 16, 178, 66, 14, '#e6b655');
+      // Gold Star Icon
+      const scx = 1114;
+      const scy = 49;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const r = i % 2 === 0 ? 17 : 8;
+        if (i === 0) ctx.moveTo(scx + Math.cos(a) * r, scy + Math.sin(a) * r);
+        else ctx.lineTo(scx + Math.cos(a) * r, scy + Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fffbeb';
+      ctx.font = 'bold 22px "Georgia", serif';
+      ctx.fillText(`${completedUpTo} / ${Levels.TOTAL_LEVELS}`, 1192, 46);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 13px "Georgia", serif';
+      ctx.fillText('Restored', 1192, 66);
+      ctx.restore();
+
+      // Compact Region Inspection Pill at Bottom-Center on Hover
       const inspectId = this.hoveredRegionId || this.activeRegionId;
       const inspectLvl = Levels.LEVELS.find((l) => l.id === inspectId);
-      const inspectNode = REGIONS.find((r) => r.id === inspectId);
-      if (inspectLvl && inspectNode) {
+      if (inspectLvl) {
         const isUnlocked = inspectLvl.id <= unlockedLevel;
         const isDone = inspectLvl.id <= completedUpTo;
-        HUD.drawFantasyPanel(ctx, 845, 536, 405, 134, 14);
-        ctx.fillStyle = isUnlocked ? '#fde68a' : '#94a3b8';
-        ctx.font = 'bold 16px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText(`BASIN ${inspectLvl.id}: ${inspectLvl.name.toUpperCase()}`, 864, 566, 366);
-
-        ctx.fillStyle = isDone ? '#c084fc' : isUnlocked ? '#5ce1e6' : '#f87171';
-        ctx.font = 'bold 12px Consolas, monospace';
+        HUD.drawFantasyPanel(ctx, 325, 650, 630, 52, 12, isUnlocked ? '#e6b655' : '#64748b');
+        ctx.save();
+        ctx.textAlign = 'center';
         const statusStr = isDone
           ? 'RESTORED'
           : isUnlocked
-            ? 'DISCOVERED — CLICK TO ENTER'
+            ? 'UNLOCKED — CLICK TO ENTER'
             : `LOCKED (CLEAR BASIN ${inspectLvl.id - 1})`;
+        ctx.fillStyle = isDone ? '#c084fc' : isUnlocked ? '#fde68a' : '#f87171';
+        ctx.font = 'bold 14px "Georgia", serif';
         ctx.fillText(
-          `${inspectLvl.difficulty.toUpperCase()} | ${inspectLvl.machines.length} ${inspectLvl.machines.length === 1 ? 'RIG' : 'RIGS'} | ${statusStr}`,
-          864,
-          588,
-          366
+          `Basin ${inspectLvl.id}: ${inspectLvl.name}  •  ${inspectLvl.difficulty}  •  ${statusStr}`,
+          640,
+          672,
+          600
         );
-
         ctx.fillStyle = '#e2e8f0';
-        ctx.font = '13px "Trebuchet MS", sans-serif';
-        engine.drawWrappedText(ctx, inspectLvl.objectiveText, 864, 614, 366, 18, 2);
+        ctx.font = '12px "Trebuchet MS", sans-serif';
+        ctx.fillText(inspectLvl.objectiveText, 640, 691, 600);
+        ctx.restore();
       }
 
-      // Compact Map Legend (Bottom-Left beside Compass)
-      HUD.drawFantasyPanel(ctx, 138, 608, 310, 62, 10);
-      ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
-      [
-        ['#fde047', 'Restored', 158],
-        ['#22d3ee', 'Unlocked', 252],
-        ['#64748b', 'Locked', 350],
-      ].forEach(([col, lbl, lx]) => {
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.arc(lx, 639, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillText(lbl, lx + 12, 643);
-      });
+      // Bottom-Left Ornate "Back to Menu" Pill (Ref 03)
+      if (ns.Screens && typeof ns.Screens.drawOrnateButton === 'function') {
+        ns.Screens.drawOrnateButton(ctx, engine, 26, 654, 190, 46, 'Back to Menu', 'navy');
+      } else {
+        engine.drawButton(ctx, 26, 654, 190, 46, 'Back to Menu', false);
+      }
 
-      // Back to Menu Button
-      engine.drawButton(ctx, 540, 650, 200, 42, 'BACK TO MENU', false);
-
-      // Smooth fade-in veil on open
       if (this.openAnim < 1) {
-        ctx.fillStyle = `rgba(6, 12, 22, ${(1 - this.openAnim) * 0.6})`;
+        ctx.fillStyle = `rgba(6, 12, 22, ${(1 - this.openAnim) * 0.55})`;
         ctx.fillRect(0, 0, 1280, 720);
       }
     }
