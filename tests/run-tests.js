@@ -397,6 +397,12 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
   winListeners.keydown({ code: 'KeyR', preventDefault: () => {}, repeat: false });
   assert.strictEqual(ctrl.stateRef.state.gameState, Physics.GAME_STATES.PLAYING, 'R restarts level immediately');
 
+  // Verify clicking HUD Vent and Menu buttons works cleanly
+  listeners.mousedown({ clientX: 1036, clientY: 568 });
+  assert.strictEqual(ctrl.stateRef.state.machines[0].ventingActive, true, 'Clicking HUD VENT activates venting');
+  listeners.mousedown({ clientX: 1232, clientY: 35 });
+  assert.strictEqual(ctrl.stateRef.state.gameState, Physics.GAME_STATES.MENU, 'Clicking HUD MENU opens Main Menu');
+
   assert.ok(strictCtx.calls.length > 500, 'Canvas rendering exercised thoroughly');
 });
 

@@ -4,7 +4,9 @@
   const ns = (global.G1031 = global.G1031 || {});
   const Collision = ns.Collision || (typeof require === 'function' ? require('./collision.js') : null);
   const Physics = ns.Physics || (typeof require === 'function' ? require('./physics.js') : null);
-  const HUD = ns.HUD || (typeof require === 'function' ? require('./hud.js') : null);
+  function getHUD() {
+    return ns.HUD || (typeof require === 'function' ? require('./hud.js') : null);
+  }
 
   /**
    * Maps a MouseEvent clientX/clientY to logical 1280x720 canvas coordinates.
@@ -144,7 +146,8 @@
       }
 
       // 1. Check HUD clickable buttons
-      const hudBoxes = HUD.getGameplayHitboxes(state);
+      const hudModule = getHUD();
+      const hudBoxes = hudModule ? hudModule.getGameplayHitboxes(state) : [];
       for (let i = 0; i < hudBoxes.length; i++) {
         const box = hudBoxes[i];
         if (Collision.pointInRect(pos.x, pos.y, box)) {
