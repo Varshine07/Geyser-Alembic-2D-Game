@@ -4,18 +4,21 @@
   const ns = (global.G1031 = global.G1031 || {});
 
   /**
-   * Procedural Web Audio API sound engine for G1031: Geyser Alembic.
-   * Zero external audio file loading required; unlocks cleanly on user gesture.
+   * Procedural Web Audio API sound & ambient fantasy music engine for Geyser Alembic.
+   * Unlocks cleanly on first user gesture and never throws in headless environments.
    */
   class AudioEngine {
     constructor() {
       this.ctx = null;
       this.muted = false;
+      this.musicEnabled = true;
       this.lastAlarmAt = 0;
+      this.musicTimer = 0;
+      this.musicStep = 0;
     }
 
     unlock() {
-      if (this.muted || typeof window === 'undefined') return;
+      if (typeof window === 'undefined') return;
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
@@ -30,6 +33,25 @@
     toggleMute() {
       this.muted = !this.muted;
       return this.muted;
+    }
+
+    toggleMusic() {
+      this.musicEnabled = !this.musicEnabled;
+      return this.musicEnabled;
+    }
+
+    updateAmbientMusic(dt, gameState) {
+      if (this.muted || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      this.musicTimer += dt;
+      const interval = gameState === 'PLAYING' ? 1.85 : 2.3;
+      if (this.musicTimer < interval) return;
+      this.musicTimer = 0;
+
+      // Gentle fantasy pentatonic arpeggio notes
+      const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33];
+      const note = scale[(this.musicStep * 2 + (this.musicStep % 3)) % scale.length];
+      this.musicStep += 1;
+      this.playTone(note, 1.35, 'sine', 0.022, note * 0.996);
     }
 
     playTone(freq, duration, type = 'sine', volume = 0.08, endFreq = null) {
@@ -49,9 +71,7 @@
         gain.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + duration);
-      } catch (_) {
-        // Ignore audio context errors in restricted environments
-      }
+      } catch (_) {}
     }
 
     playNoise(duration, cutoffHz = 1200, volume = 0.07) {
@@ -82,6 +102,14 @@
         gain.connect(this.ctx.destination);
         source.start(now);
       } catch (_) {}
+    }
+
+    playClick() {
+      this.playTone(580, 0.06, 'triangle', 0.045, 760);
+    }
+
+    playTransition() {
+      this.playTone(392, 0.16, 'sine', 0.04, 523.25);
     }
 
     playValve() {

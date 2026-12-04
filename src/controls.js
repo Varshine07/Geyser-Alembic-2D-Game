@@ -36,6 +36,11 @@
 
       controller.audio.unlock();
 
+      if (engine && typeof engine.isIntroPlaying === 'function' && engine.isIntroPlaying()) {
+        engine.skipIntro();
+        return;
+      }
+
       if (['ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
         e.preventDefault();
       }
@@ -120,6 +125,11 @@
       const state = controller.stateRef.state;
       if (!state) return;
 
+      if (engine && typeof engine.isIntroPlaying === 'function' && engine.isIntroPlaying()) {
+        engine.skipIntro();
+        return;
+      }
+
       // Overlay screen buttons
       if (state.gameState !== Physics.GAME_STATES.PLAYING) {
         const screenBoxes = ns.getScreenHitboxes(state, controller.stateRef.unlockedLevel);
@@ -187,14 +197,23 @@
       }
     }
 
+    function onMouseMove(e) {
+      if (!engine) return;
+      const pos = getCanvasCoords(canvas, e);
+      engine.pointerX = pos.x;
+      engine.pointerY = pos.y;
+    }
+
     global.addEventListener('keydown', onKeyDown);
     global.addEventListener('keyup', onKeyUp);
     canvas.addEventListener('mousedown', onMouseDown);
+    canvas.addEventListener('mousemove', onMouseMove);
 
     return function detach() {
       global.removeEventListener('keydown', onKeyDown);
       global.removeEventListener('keyup', onKeyUp);
       canvas.removeEventListener('mousedown', onMouseDown);
+      canvas.removeEventListener('mousemove', onMouseMove);
     };
   }
 

@@ -308,6 +308,7 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
       translate: (...a) => checkArgs('translate', a),
       rotate: (...a) => checkArgs('rotate', a),
       scale: (...a) => checkArgs('scale', a),
+      clip: () => {},
       beginPath: () => {},
       closePath: () => {},
       moveTo: (...a) => checkArgs('moveTo', a),
@@ -353,6 +354,7 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
   const screens = [
     Physics.GAME_STATES.MENU,
     Physics.GAME_STATES.INSTRUCTIONS,
+    Physics.GAME_STATES.SETTINGS,
     Physics.GAME_STATES.LEVEL_SELECT,
     Physics.GAME_STATES.PLAYING,
     Physics.GAME_STATES.PAUSED,

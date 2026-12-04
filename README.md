@@ -1,6 +1,6 @@
-# G1031: Geyser Alembic
+# Geyser Alembic
 
-**G1031: Geyser Alembic** is a single-screen 2D HTML5 Canvas strategy game built exclusively with **HTML5**, **CSS3**, **Vanilla JavaScript**, and the **HTML5 Canvas API** (no external game engines or frameworks).
+**Geyser Alembic** is a single-screen 2D HTML5 Canvas fantasy strategy game built exclusively with **HTML5**, **CSS3**, **Vanilla JavaScript**, and the **HTML5 Canvas API** (no external game engines or frameworks).
 
 Operate vent-steam alembic rigs across five increasingly volatile geothermal geyser basins. Balance incoming steam flow, pressure surges, ambient expansion/contraction cycles, and temporary eruption pipe blockages to condense vapor into pure elixirs without overheating and shattering any flask.
 

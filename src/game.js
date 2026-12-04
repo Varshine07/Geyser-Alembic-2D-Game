@@ -70,13 +70,14 @@
       this.particles.clear();
       this.engine.heldFlowDir = 0;
       this.engine.shakeTime = 0;
+      if (this.engine.triggerTransition) this.engine.triggerTransition();
       this.stateRef.state = Physics.createLevelState(targetLevel, {
         gameState: Physics.GAME_STATES.PLAYING,
         score: carryScore,
         unlockedLevel: this.stateRef.unlockedLevel,
       });
       if (this.engine.aerin) this.engine.aerin.resetForLevel(this.stateRef.state);
-      this.audio.playValve();
+      this.audio.playTransition();
     }
 
     restartLevel() {
@@ -152,17 +153,38 @@
           break;
         case 'OPEN_MENU':
         case 'MENU':
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.audio.playClick();
           this.openMenu();
           break;
         case 'OPEN_INSTRUCTIONS':
           this.engine.heldFlowDir = 0;
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.audio.playClick();
           state.gameState = Physics.GAME_STATES.INSTRUCTIONS;
           break;
+        case 'OPEN_SETTINGS':
+          this.engine.heldFlowDir = 0;
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.audio.playClick();
+          state.gameState = Physics.GAME_STATES.SETTINGS;
+          break;
         case 'OPEN_LEVEL_SELECT':
+          if (this.engine.triggerTransition) this.engine.triggerTransition();
+          this.audio.playClick();
           this.openLevelSelect();
           break;
         case 'TOGGLE_MUTE':
           this.audio.toggleMute();
+          this.audio.playClick();
+          break;
+        case 'TOGGLE_MUSIC':
+          this.audio.toggleMusic();
+          this.audio.playClick();
+          break;
+        case 'TOGGLE_SHAKE':
+          this.engine.shakeEnabled = !this.engine.shakeEnabled;
+          this.audio.playClick();
           break;
         case 'SELECT_MACHINE':
           Physics.selectMachine(state, payload);
