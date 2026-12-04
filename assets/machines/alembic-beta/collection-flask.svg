@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="105" viewBox="0 0 90 105">
+  <defs>
+    <linearGradient id="silvStand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="50%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <radialGradient id="crysGlass" cx="35%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.38"/>
+      <stop offset="65%" stop-color="#1e1b4b" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.65"/>
+    </radialGradient>
+  </defs>
+  <!-- Faceted Octagonal Crystal Decanter Silhouette -->
+  <polygon points="32,8 58,8 55,24 76,46 66,90 24,90 14,46 35,24" fill="url(#crysGlass)" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="32,8 58,8 55,24 76,46 66,90 24,90 14,46 35,24" fill="none" stroke="#bae6fd" stroke-opacity="0.7" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Silver Neck Collar & Facet Frame -->
+  <rect x="29" y="6" width="32" height="8" rx="3" fill="url(#silvStand)" stroke="#0f172a" stroke-width="2"/>
+  <line x1="16" y1="54" x2="74" y2="54" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+  <line x1="16" y1="54" x2="74" y2="54" stroke="url(#silvStand)" stroke-width="3" stroke-linecap="round"/>
+  <!-- Wrought-Silver Ring Stand Brackets -->
+  <path d="M18 58 L12 98 L30 98" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 58 L12 98 L30 98" fill="none" stroke="url(#silvStand)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M72 58 L78 98 L60 98" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M72 58 L78 98 L60 98" fill="none" stroke="url(#silvStand)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Crystal Facet Reflection -->
+  <line x1="25" y1="42" x2="29" y2="74" stroke="#ffffff" stroke-opacity="0.72" stroke-width="3" stroke-linecap="round"/>
+</svg>

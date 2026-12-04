@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="160" viewBox="0 0 140 160">
+  <defs>
+    <linearGradient id="silvPipe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="50%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="brCap" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#92602b"/>
+      <stop offset="100%" stop-color="#45270b"/>
+    </linearGradient>
+  </defs>
+  <!-- Angular Stepped Vapor Pipe Bridge -->
+  <path d="M22 36 L22 14 L106 14 L106 38" fill="none" stroke="#0f172a" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M22 36 L22 14 L106 14 L106 38" fill="none" stroke="url(#silvPipe)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Upper Manifold Junction Block -->
+  <rect x="84" y="34" width="44" height="12" rx="4" fill="url(#brCap)" stroke="#0f172a" stroke-width="2"/>
+  <rect x="84" y="132" width="44" height="12" rx="4" fill="url(#brCap)" stroke="#0f172a" stroke-width="2"/>
+  <!-- Twin Parallel Vertical Glass Cooling Columns -->
+  <rect x="88" y="46" width="12" height="86" rx="5" fill="#082f49" stroke="#7dd3fc" stroke-width="2.2"/>
+  <rect x="112" y="46" width="12" height="86" rx="5" fill="#082f49" stroke="#7dd3fc" stroke-width="2.2"/>
+  <!-- Diagonal Cross-Over Glass Cooling Fins -->
+  <line x1="94" y1="58" x2="118" y2="74" stroke="#bae6fd" stroke-width="4" stroke-linecap="round"/>
+  <line x1="118" y1="82" x2="94" y2="98" stroke="#bae6fd" stroke-width="4" stroke-linecap="round"/>
+  <line x1="94" y1="106" x2="118" y2="122" stroke="#bae6fd" stroke-width="4" stroke-linecap="round"/>
+  <!-- Silver Support Strut to Reactor -->
+  <line x1="20" y1="88" x2="88" y2="88" stroke="#0f172a" stroke-width="8"/>
+  <line x1="20" y1="88" x2="88" y2="88" stroke="url(#silvPipe)" stroke-width="4.5"/>
+  <!-- Specular highlights on glass towers -->
+  <line x1="91" y1="50" x2="91" y2="126" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+  <line x1="115" y1="50" x2="115" y2="126" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/>
+</svg>
