@@ -36,11 +36,16 @@
       };
 
       if (saved.settings) {
+        if (typeof saved.settings.musicVolume === 'number' && typeof this.audio.setMusicVolume === 'function') {
+          this.audio.setMusicVolume(saved.settings.musicVolume);
+        }
+        if (typeof saved.settings.musicEnabled === 'boolean' && typeof this.audio.setMusicEnabled === 'function') {
+          this.audio.setMusicEnabled(saved.settings.musicEnabled);
+        }
         if (typeof saved.settings.sfxVolume === 'number') this.audio.setSfxVolume(saved.settings.sfxVolume);
-        if (typeof saved.settings.musicVolume === 'number') this.audio.setMusicVolume(saved.settings.musicVolume);
         if (typeof saved.settings.muted === 'boolean') this.audio.muted = saved.settings.muted;
-        if (typeof saved.settings.musicEnabled === 'boolean') this.audio.musicEnabled = saved.settings.musicEnabled;
-        if (typeof this.audio._syncMasterGains === 'function') this.audio._syncMasterGains();
+        if (typeof this.audio._syncSfxGain === 'function') this.audio._syncSfxGain();
+        if (typeof this.audio._syncMusicGain === 'function') this.audio._syncMusicGain();
       }
 
       this.engine = new ns.GameEngine(canvas, this.stateRef, this.particles, this.audio);
@@ -79,10 +84,10 @@
               unlockedLevel: this.stateRef.unlockedLevel,
               completedUpTo: this.stateRef.completedUpTo || 0,
               settings: {
+                musicVolume: typeof this.audio.musicVolume === 'number' ? this.audio.musicVolume : 0.65,
+                musicEnabled: typeof this.audio.musicEnabled === 'boolean' ? this.audio.musicEnabled : true,
                 sfxVolume: this.audio.sfxVolume,
-                musicVolume: this.audio.musicVolume,
                 muted: this.audio.muted,
-                musicEnabled: this.audio.musicEnabled,
                 animIntensity: this.stateRef.animIntensity,
                 shakeEnabled: this.engine ? this.engine.shakeEnabled : true,
               },
@@ -231,15 +236,17 @@
           this.audio.playClick();
           break;
         case 'SET_SETTINGS_TAB':
-          this.stateRef.settingsTab = Math.max(0, Math.min(3, Number(payload) || 0));
+          this.stateRef.settingsTab = Math.max(0, Math.min(2, Number(payload) || 0));
           this.audio.playClick();
+          break;
+        case 'SET_MUSIC_VOLUME':
+          if (typeof this.audio.setMusicVolume === 'function') {
+            this.audio.setMusicVolume(payload);
+          }
+          this.saveProgress();
           break;
         case 'SET_SFX_VOLUME':
           this.audio.setSfxVolume(payload);
-          this.saveProgress();
-          break;
-        case 'SET_MUSIC_VOLUME':
-          this.audio.setMusicVolume(payload);
           this.saveProgress();
           break;
         case 'SET_ANIM_INTENSITY': {
@@ -264,13 +271,15 @@
           this.audio.playClick();
           this.openLevelSelect();
           break;
-        case 'TOGGLE_MUTE':
-          this.audio.toggleMute();
+        case 'TOGGLE_MUSIC':
+          if (typeof this.audio.toggleMusic === 'function') {
+            this.audio.toggleMusic();
+          }
           this.saveProgress();
           this.audio.playClick();
           break;
-        case 'TOGGLE_MUSIC':
-          this.audio.toggleMusic();
+        case 'TOGGLE_MUTE':
+          this.audio.toggleMute();
           this.saveProgress();
           this.audio.playClick();
           break;

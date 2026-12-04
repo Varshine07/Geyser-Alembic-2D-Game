@@ -150,13 +150,11 @@
         this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 1.8);
       }
 
-      if (this.audio) {
-        if (typeof this.audio.syncMusicForScreen === 'function') {
-          this.audio.syncMusicForScreen(state.gameState, state.currentLevel, this.isIntroPlaying());
-        }
-        if (typeof this.audio.updateAmbientMusic === 'function') {
-          this.audio.updateAmbientMusic(dt, state.gameState);
-        }
+      if (this.audio && typeof this.audio.syncMusicForScreen === 'function') {
+        this.audio.syncMusicForScreen(state.gameState, state.currentLevel);
+      }
+      if (this.audio && typeof this.audio.updateAmbientMusic === 'function') {
+        this.audio.updateAmbientMusic(dt, state.gameState);
       }
 
       if (state.gameState === Physics.GAME_STATES.LEVEL_SELECT && this.worldMap) {
@@ -176,6 +174,13 @@
 
         Physics.stepPhysics(state, dt);
         this.handleSimulationEvents(state);
+        if (
+          this.audio &&
+          typeof this.audio.playCondense === 'function' &&
+          state.machines.some((m) => !m.routeBlocked && m.condensation > 8 && m.steamFlow >= 12)
+        ) {
+          this.audio.playCondense();
+        }
       }
 
       if (this.shakeTime > 0) {

@@ -423,73 +423,91 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
   assert.ok(strictCtx.calls.length > 500, 'Canvas rendering exercised thoroughly');
 });
 
-// 12. Soundtrack Assets & AudioManager Screen Transitions Test
-test('AudioManager: all 19 MP3 assets exist, screen track mapping, pause/resume, settings & missing asset errors', async () => {
+// 12. Level Soundtrack & SFX AudioManager Verification
+test('AudioManager: all 5 level MP3s & 8 SFX MP3s exist, level-only music routing, pause/resume & error handling work', async () => {
   const fs = require('fs');
   const path = require('path');
   const AudioManager = require('../src/audio.js');
   const root = path.resolve(__dirname, '..');
 
-  // Verify every declared music & SFX MP3 file exists, is non-empty, and has a valid MP3/ID3 header
-  const checkMp3 = (fp, minSize) => {
-    assert.ok(fs.existsSync(fp), `Missing audio file: ${fp}`);
+  // Verify ONLY the 5 gameplay level tracks are defined (no menu/opening/credits/victory/game-over music)
+  assert.deepStrictEqual(
+    Object.keys(AudioManager.MUSIC_TRACKS).sort(),
+    ['level_1', 'level_2', 'level_3', 'level_4', 'level_5']
+  );
+
+  // Verify all 5 full-length (2-3 min) level MP3 files exist (> 2 MB each) with valid MP3/ID3 headers
+  Object.keys(AudioManager.MUSIC_TRACKS).forEach((key) => {
+    const fp = path.join(root, AudioManager.MUSIC_TRACKS[key]);
+    assert.ok(fs.existsSync(fp), `Missing level music file: ${fp}`);
     const stat = fs.statSync(fp);
-    assert.ok(stat.size > minSize, `Audio file too small/placeholder: ${fp} (${stat.size})`);
+    assert.ok(stat.size > 2000000, `Level music file too small (< 2 MB): ${fp} (${stat.size})`);
     const hdr = fs.readFileSync(fp).slice(0, 4);
     const isId3 = hdr[0] === 0x49 && hdr[1] === 0x44 && hdr[2] === 0x33;
     const isSync = hdr[0] === 0xff && (hdr[1] & 0xe0) === 0xe0;
     assert.ok(isId3 || isSync, `Invalid MP3 header in ${fp}: ${hdr.toString('hex')}`);
-  };
-  Object.keys(AudioManager.MUSIC_TRACKS).forEach((key) => {
-    checkMp3(path.join(root, AudioManager.MUSIC_TRACKS[key].url), 50000);
   });
+
+  // Verify all 8 SFX MP3 files exist, are non-empty, and have valid MP3/ID3 headers
   Object.keys(AudioManager.EFFECT_TRACKS).forEach((key) => {
-    checkMp3(path.join(root, AudioManager.EFFECT_TRACKS[key]), 2000);
+    const fp = path.join(root, AudioManager.EFFECT_TRACKS[key]);
+    assert.ok(fs.existsSync(fp), `Missing SFX file: ${fp}`);
+    const stat = fs.statSync(fp);
+    assert.ok(stat.size > 2000, `Audio file too small/placeholder: ${fp} (${stat.size})`);
+    const hdr = fs.readFileSync(fp).slice(0, 4);
+    const isId3 = hdr[0] === 0x49 && hdr[1] === 0x44 && hdr[2] === 0x33;
+    const isSync = hdr[0] === 0xff && (hdr[1] & 0xe0) === 0xe0;
+    assert.ok(isId3 || isSync, `Invalid MP3 header in ${fp}: ${hdr.toString('hex')}`);
   });
 
   const errors = [];
   const am = new AudioManager({ onError: (e) => errors.push(e) });
-  am.syncMusicForScreen('MENU', 1, true);
-  assert.strictEqual(am.currentTrackKey, 'opening', 'Opening screen selects opening-theme');
 
-  am.syncMusicForScreen('MENU', 1, false);
-  assert.strictEqual(am.currentTrackKey, 'main_menu', 'Main Menu selects main-menu-theme');
+  // Non-level screens remain silent
+  ['MENU', 'LEVEL_SELECT', 'LEVEL_INTRO', 'INSTRUCTIONS', 'LEVEL_COMPLETE', 'GAME_OVER', 'VICTORY', 'CREDITS'].forEach((scr) => {
+    am.syncMusicForScreen(scr, 1);
+    assert.strictEqual(am.currentTrackKey, null, `Expected no music on ${scr}`);
+  });
 
-  am.syncMusicForScreen('LEVEL_SELECT', 1, false);
-  assert.strictEqual(am.currentTrackKey, 'main_menu', 'World Map keeps main_menu without restarting');
-
-  for (let lvl = 1; lvl <= 5; lvl++) {
-    am.syncMusicForScreen('PLAYING', lvl, false);
-    assert.strictEqual(am.currentTrackKey, `level_${lvl}`, `Level ${lvl} selects level_${lvl} track`);
+  // Gameplay levels 1..5 select level_1..level_5
+  for (let lv = 1; lv <= 5; lv++) {
+    am.syncMusicForScreen('PLAYING', lv);
+    assert.strictEqual(am.currentTrackKey, `level_${lv}`, `Expected level_${lv} during gameplay level ${lv}`);
+    assert.strictEqual(am.paused, false);
   }
 
-  am.syncMusicForScreen('PAUSED', 5, false);
-  assert.strictEqual(am.paused, true, 'Pausing pauses active music');
-  am.syncMusicForScreen('PLAYING', 5, false);
-  assert.strictEqual(am.paused, false, 'Resuming resumes level music');
+  // Pause & Settings from Pause keep paused track, Resume unpauses, exiting to MENU stops it
+  am.syncMusicForScreen('PLAYING', 2);
+  am.syncMusicForScreen('PAUSED', 2);
+  assert.strictEqual(am.paused, true);
+  assert.strictEqual(am.currentTrackKey, 'level_2');
+  am.syncMusicForScreen('SETTINGS', 2);
+  assert.strictEqual(am.paused, true);
+  assert.strictEqual(am.currentTrackKey, 'level_2');
+  am.syncMusicForScreen('PLAYING', 2);
+  assert.strictEqual(am.paused, false);
+  assert.strictEqual(am.currentTrackKey, 'level_2');
+  am.syncMusicForScreen('MENU', 2);
+  assert.strictEqual(am.currentTrackKey, null);
 
-  am.syncMusicForScreen('LEVEL_COMPLETE', 1, false);
-  assert.strictEqual(am.currentTrackKey, 'victory', 'Level Complete selects victory-theme');
-  am.syncMusicForScreen('GAME_OVER', 1, false);
-  assert.strictEqual(am.currentTrackKey, 'game_over', 'Game Over selects game-over-theme');
-  am.syncMusicForScreen('VICTORY', 5, false);
-  assert.strictEqual(am.currentTrackKey, 'final_ending', 'Final Ending selects final-ending-theme');
-  am.syncMusicForScreen('CREDITS', 5, false);
-  assert.strictEqual(am.currentTrackKey, 'credits', 'Credits selects credits-theme');
-
-  // Volume sliders, mute, and clear error reporting on missing file
+  // Volume, toggles, resetDefaults, and missing file error logging
   am.setMusicVolume(0.45);
   assert.strictEqual(am.musicVolume, 0.45);
-  am.setSfxVolume(0.6);
-  assert.strictEqual(am.sfxVolume, 0.6);
   am.toggleMusic();
   assert.strictEqual(am.musicEnabled, false);
+  am.setSfxVolume(0.6);
+  assert.strictEqual(am.sfxVolume, 0.6);
   am.toggleMute();
   assert.strictEqual(am.muted, true);
+  am.resetDefaults();
+  assert.strictEqual(am.musicVolume, 0.65);
+  assert.strictEqual(am.musicEnabled, true);
+  assert.strictEqual(am.sfxVolume, 0.78);
+  assert.strictEqual(am.muted, false);
 
-  const missing = await am.loadAudioBuffer('missing:test', 'assets/sounds/music/nonexistent-track.mp3');
-  assert.strictEqual(missing, null, 'Missing audio fails gracefully returning null');
-  assert.ok(errors.length >= 1 && am.loadErrors.length >= 1, 'Missing audio logs explicit error');
+  const missing = await am.loadAudioBuffer('sfx:missing', 'assets/sounds/effects/nonexistent-sfx.mp3');
+  assert.strictEqual(missing, null, 'Missing SFX fails gracefully returning null');
+  assert.ok(errors.length >= 1 && am.loadErrors.length >= 1, 'Missing SFX logs explicit error');
 });
 
 (async () => {

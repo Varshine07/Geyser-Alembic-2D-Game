@@ -355,15 +355,15 @@
       boxes.push({ id: 'pause_settings', action: 'OPEN_SETTINGS', x: 645, y: 342, width: 340, height: 56 });
       boxes.push({ id: 'pause_menu', action: 'OPEN_MENU', x: 645, y: 418, width: 340, height: 56 });
     } else if (gs === Physics.GAME_STATES.SETTINGS) {
-      // Top icon tabs
-      for (let i = 0; i < 4; i++) {
+      // 3 Category Tabs: Audio (SFX), Controls, Display
+      for (let i = 0; i < 3; i++) {
         boxes.push({
           id: `set_tab_${i}`,
           action: 'SET_SETTINGS_TAB',
           payload: i,
-          x: 525 + i * 140,
+          x: 525 + i * 192,
           y: 196,
-          width: 126,
+          width: 176,
           height: 54,
         });
       }
@@ -371,14 +371,14 @@
       boxes.push({ id: 'set_close', action: 'CLOSE_SETTINGS', x: 1076, y: 124, width: 38, height: 38 });
 
       const tab = (stateRef && stateRef.settingsTab) || 0;
-      if (tab === 0 || tab === 1) {
+      if (tab === 0) {
         boxes.push({ id: 'slider_music', action: 'SET_MUSIC_VOLUME', isSlider: true, x: 685, y: 310, width: 295, height: 32 });
         boxes.push({ id: 'toggle_music_icon', action: 'TOGGLE_MUSIC', x: 998, y: 308, width: 42, height: 36 });
         boxes.push({ id: 'slider_sfx', action: 'SET_SFX_VOLUME', isSlider: true, x: 685, y: 374, width: 295, height: 32 });
         boxes.push({ id: 'toggle_sfx_icon', action: 'TOGGLE_MUTE', x: 998, y: 372, width: 42, height: 36 });
         boxes.push({ id: 'slider_anim', action: 'SET_ANIM_INTENSITY', isSlider: true, x: 685, y: 438, width: 295, height: 32 });
         boxes.push({ id: 'toggle_shake_icon', action: 'TOGGLE_SHAKE', x: 998, y: 436, width: 42, height: 36 });
-      } else if (tab === 3) {
+      } else if (tab === 2) {
         boxes.push({ id: 'set_shake', action: 'TOGGLE_SHAKE', x: 565, y: 320, width: 465, height: 50 });
         boxes.push({
           id: 'set_reset',
@@ -716,13 +716,13 @@
     ctx.textAlign = 'center';
     ctx.fillText('X', 1095, 149);
 
-    // 4 Interactive Category Tabs
-    const activeTab = (stateRef && stateRef.settingsTab) || 0;
-    const tabs = ['Audio', 'Music', 'Controls', 'Display'];
-    for (let i = 0; i < 4; i++) {
-      const tx = 525 + i * 140;
+    // 3 Interactive Category Tabs (Audio, Controls, Display)
+    const activeTab = Math.min(2, (stateRef && stateRef.settingsTab) || 0);
+    const tabs = ['Audio', 'Controls', 'Display'];
+    for (let i = 0; i < 3; i++) {
+      const tx = 525 + i * 192;
       const isAct = activeTab === i;
-      HUD.roundRect(ctx, tx, 196, 126, 54, 10);
+      HUD.roundRect(ctx, tx, 196, 176, 54, 10);
       ctx.fillStyle = isAct ? 'rgba(14, 116, 144, 0.5)' : 'rgba(8, 19, 34, 0.88)';
       ctx.fill();
       ctx.strokeStyle = isAct ? '#5ce1e6' : 'rgba(230, 182, 85, 0.45)';
@@ -731,7 +731,7 @@
       ctx.fillStyle = isAct ? '#fde68a' : '#cbd5e1';
       ctx.font = 'bold 15px "Georgia", serif';
       ctx.textAlign = 'center';
-      ctx.fillText(tabs[i], tx + 63, 229);
+      ctx.fillText(tabs[i], tx + 88, 229);
     }
 
     // Inner settings pane
@@ -742,14 +742,33 @@
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    if (activeTab === 0 || activeTab === 1) {
-      const musicVol = engine.audio ? engine.audio.musicVolume : 0.72;
+    if (activeTab === 0) {
+      const musicVol = engine.audio && typeof engine.audio.musicVolume === 'number' ? engine.audio.musicVolume : 0.65;
+      const musicOff = engine.audio ? !engine.audio.musicEnabled : false;
       const sfxVol = engine.audio ? engine.audio.sfxVolume : 0.78;
       const animInt = stateRef ? stateRef.animIntensity : 0.85;
-      renderSliderRow(ctx, 'Music', 310, musicVol, engine.audio && !engine.audio.musicEnabled, engine.audio);
-      renderSliderRow(ctx, 'SFX', 374, sfxVol, engine.audio && engine.audio.muted, engine.audio);
+      renderSliderRow(ctx, 'Music', 310, musicVol, musicOff, engine.audio);
+      renderSliderRow(ctx, 'SFX Volume', 374, sfxVol, engine.audio && engine.audio.muted, engine.audio);
       renderSliderRow(ctx, 'Animation', 438, animInt, false, engine.audio);
-    } else if (activeTab === 2) {
+      if (engine.audio && typeof engine.audio.getDiagnostics === 'function') {
+        const d = engine.audio.getDiagnostics();
+        const trackStatus = !d.musicEnabled
+          ? 'Music: OFF'
+          : d.currentTrackTitle
+          ? `${d.paused ? 'Paused' : 'Track'}: ${d.currentTrackTitle}`
+          : 'Music: Level Only';
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = d.ctxState === 'running' && d.loadErrors.length === 0 ? '#86efac' : '#fde68a';
+        ctx.font = 'bold 12px Consolas, monospace';
+        ctx.fillText(
+          `Audio: ${d.ctxState.toUpperCase()} | ${trackStatus} | Cached: ${d.cachedCount} | Errors: ${d.loadErrors.length}`,
+          805,
+          498
+        );
+        ctx.restore();
+      }
+    } else if (activeTab === 1) {
       ctx.textAlign = 'left';
       ctx.fillStyle = '#fde68a';
       ctx.font = 'bold 18px "Georgia", serif';
