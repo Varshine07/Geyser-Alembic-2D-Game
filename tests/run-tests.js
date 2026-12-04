@@ -286,6 +286,7 @@ test('GameController: pause, instant restart, and level unlock progression work 
 // 11. Full Render & Controls Integration Test across all 8 screens & 5 levels
 test('Engine & Controls: renders all screens and 5 levels with zero NaN and handles mouse/keyboard', () => {
   require('../src/character.js');
+  require('../src/machinery.js');
   const { GameEngine } = require('../src/engine.js');
   const { GameController } = require('../src/game.js');
   const HUD = require('../src/hud.js');
@@ -317,6 +318,7 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
       arcTo: (...a) => checkArgs('arcTo', a),
       ellipse: (...a) => checkArgs('ellipse', a),
       quadraticCurveTo: (...a) => checkArgs('quadraticCurveTo', a),
+      bezierCurveTo: (...a) => checkArgs('bezierCurveTo', a),
       fillRect: (...a) => checkArgs('fillRect', a),
       strokeRect: (...a) => checkArgs('strokeRect', a),
       fill: () => {},
