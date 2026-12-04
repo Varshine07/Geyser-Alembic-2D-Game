@@ -1,0 +1,13 @@
+{
+  "soundEngine": "WebAudioAPI Procedural Synthesizer (src/audio.js)",
+  "presets": {
+    "valveClick": { "type": "triangle", "freqHz": 320, "durationSec": 0.08 },
+    "steamVent": { "type": "filteredNoise", "cutoffHz": 1200, "durationSec": 0.28 },
+    "coolMist": { "type": "sineSweep", "startHz": 760, "endHz": 310, "durationSec": 0.25 },
+    "condenseDrop": { "type": "sine", "freqHz": 880, "durationSec": 0.09 },
+    "overheatAlarm": { "type": "sawtooth", "freqHz": 540, "durationSec": 0.16 },
+    "elixirComplete": { "type": "chord", "notesHz": [523.25, 659.25, 783.99, 1046.5], "durationSec": 0.45 },
+    "levelWin": { "type": "arpeggio", "notesHz": [440, 554.37, 659.25, 880], "durationSec": 0.65 },
+    "flaskShatter": { "type": "noiseBurst", "cutoffHz": 2400, "durationSec": 0.4 }
+  }
+}
