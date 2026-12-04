@@ -7,16 +7,19 @@ const Physics = require('../src/physics.js');
 const ParticleSystem = require('../src/particles.js');
 
 let passed = 0;
+const queue = [];
 function test(name, fn) {
-  try {
-    fn();
-    passed += 1;
-    console.log(`PASS: ${name}`);
-  } catch (err) {
-    console.error(`FAIL: ${name}`);
-    console.error(err);
-    process.exitCode = 1;
-  }
+  queue.push(async () => {
+    try {
+      await fn();
+      passed += 1;
+      console.log(`PASS: ${name}`);
+    } catch (err) {
+      console.error(`FAIL: ${name}`);
+      console.error(err);
+      process.exitCode = 1;
+    }
+  });
 }
 
 // 1. Collision detection tests
@@ -420,8 +423,82 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
   assert.ok(strictCtx.calls.length > 500, 'Canvas rendering exercised thoroughly');
 });
 
-if (process.exitCode) {
-  console.error('\nSome tests failed!');
-} else {
-  console.log(`\nAll ${passed} tests passed!`);
-}
+// 12. Soundtrack Assets & AudioManager Screen Transitions Test
+test('AudioManager: all 19 MP3 assets exist, screen track mapping, pause/resume, settings & missing asset errors', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const AudioManager = require('../src/audio.js');
+  const root = path.resolve(__dirname, '..');
+
+  // Verify every declared music & SFX MP3 file exists, is non-empty, and has a valid MP3/ID3 header
+  const checkMp3 = (fp, minSize) => {
+    assert.ok(fs.existsSync(fp), `Missing audio file: ${fp}`);
+    const stat = fs.statSync(fp);
+    assert.ok(stat.size > minSize, `Audio file too small/placeholder: ${fp} (${stat.size})`);
+    const hdr = fs.readFileSync(fp).slice(0, 4);
+    const isId3 = hdr[0] === 0x49 && hdr[1] === 0x44 && hdr[2] === 0x33;
+    const isSync = hdr[0] === 0xff && (hdr[1] & 0xe0) === 0xe0;
+    assert.ok(isId3 || isSync, `Invalid MP3 header in ${fp}: ${hdr.toString('hex')}`);
+  };
+  Object.keys(AudioManager.MUSIC_TRACKS).forEach((key) => {
+    checkMp3(path.join(root, AudioManager.MUSIC_TRACKS[key].url), 50000);
+  });
+  Object.keys(AudioManager.EFFECT_TRACKS).forEach((key) => {
+    checkMp3(path.join(root, AudioManager.EFFECT_TRACKS[key]), 2000);
+  });
+
+  const errors = [];
+  const am = new AudioManager({ onError: (e) => errors.push(e) });
+  am.syncMusicForScreen('MENU', 1, true);
+  assert.strictEqual(am.currentTrackKey, 'opening', 'Opening screen selects opening-theme');
+
+  am.syncMusicForScreen('MENU', 1, false);
+  assert.strictEqual(am.currentTrackKey, 'main_menu', 'Main Menu selects main-menu-theme');
+
+  am.syncMusicForScreen('LEVEL_SELECT', 1, false);
+  assert.strictEqual(am.currentTrackKey, 'main_menu', 'World Map keeps main_menu without restarting');
+
+  for (let lvl = 1; lvl <= 5; lvl++) {
+    am.syncMusicForScreen('PLAYING', lvl, false);
+    assert.strictEqual(am.currentTrackKey, `level_${lvl}`, `Level ${lvl} selects level_${lvl} track`);
+  }
+
+  am.syncMusicForScreen('PAUSED', 5, false);
+  assert.strictEqual(am.paused, true, 'Pausing pauses active music');
+  am.syncMusicForScreen('PLAYING', 5, false);
+  assert.strictEqual(am.paused, false, 'Resuming resumes level music');
+
+  am.syncMusicForScreen('LEVEL_COMPLETE', 1, false);
+  assert.strictEqual(am.currentTrackKey, 'victory', 'Level Complete selects victory-theme');
+  am.syncMusicForScreen('GAME_OVER', 1, false);
+  assert.strictEqual(am.currentTrackKey, 'game_over', 'Game Over selects game-over-theme');
+  am.syncMusicForScreen('VICTORY', 5, false);
+  assert.strictEqual(am.currentTrackKey, 'final_ending', 'Final Ending selects final-ending-theme');
+  am.syncMusicForScreen('CREDITS', 5, false);
+  assert.strictEqual(am.currentTrackKey, 'credits', 'Credits selects credits-theme');
+
+  // Volume sliders, mute, and clear error reporting on missing file
+  am.setMusicVolume(0.45);
+  assert.strictEqual(am.musicVolume, 0.45);
+  am.setSfxVolume(0.6);
+  assert.strictEqual(am.sfxVolume, 0.6);
+  am.toggleMusic();
+  assert.strictEqual(am.musicEnabled, false);
+  am.toggleMute();
+  assert.strictEqual(am.muted, true);
+
+  const missing = await am.loadAudioBuffer('missing:test', 'assets/sounds/music/nonexistent-track.mp3');
+  assert.strictEqual(missing, null, 'Missing audio fails gracefully returning null');
+  assert.ok(errors.length >= 1 && am.loadErrors.length >= 1, 'Missing audio logs explicit error');
+});
+
+(async () => {
+  for (const run of queue) {
+    await run();
+  }
+  if (process.exitCode) {
+    console.error('\nSome tests failed!');
+  } else {
+    console.log(`\nAll ${passed} tests passed!`);
+  }
+})();

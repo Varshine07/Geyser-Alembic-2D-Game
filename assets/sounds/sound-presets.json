@@ -1,13 +1,26 @@
 {
-  "soundEngine": "WebAudioAPI Procedural Synthesizer (src/audio.js)",
-  "presets": {
-    "valveClick": { "type": "triangle", "freqHz": 320, "durationSec": 0.08 },
-    "steamVent": { "type": "filteredNoise", "cutoffHz": 1200, "durationSec": 0.28 },
-    "coolMist": { "type": "sineSweep", "startHz": 760, "endHz": 310, "durationSec": 0.25 },
-    "condenseDrop": { "type": "sine", "freqHz": 880, "durationSec": 0.09 },
-    "overheatAlarm": { "type": "sawtooth", "freqHz": 540, "durationSec": 0.16 },
-    "elixirComplete": { "type": "chord", "notesHz": [523.25, 659.25, 783.99, 1046.5], "durationSec": 0.45 },
-    "levelWin": { "type": "arpeggio", "notesHz": [440, 554.37, 659.25, 880], "durationSec": 0.65 },
-    "flaskShatter": { "type": "noiseBurst", "cutoffHz": 2400, "durationSec": 0.4 }
+  "soundEngine": "AudioManager MP3 + Web Audio API Synthesizer (src/audio.js)",
+  "music": {
+    "opening": "assets/sounds/music/opening-theme.mp3",
+    "main_menu": "assets/sounds/music/main-menu-theme.mp3",
+    "level_1": "assets/sounds/music/emerald-springs.mp3",
+    "level_2": "assets/sounds/music/crystal-caverns.mp3",
+    "level_3": "assets/sounds/music/inferno-basin.mp3",
+    "level_4": "assets/sounds/music/forgotten-alchemy-works.mp3",
+    "level_5": "assets/sounds/music/eternal-geyser.mp3",
+    "victory": "assets/sounds/music/victory-theme.mp3",
+    "game_over": "assets/sounds/music/game-over-theme.mp3",
+    "final_ending": "assets/sounds/music/final-ending-theme.mp3",
+    "credits": "assets/sounds/music/credits-theme.mp3"
+  },
+  "effects": {
+    "button_click": "assets/sounds/effects/button-click.mp3",
+    "steam_release": "assets/sounds/effects/steam-release.mp3",
+    "pressure_vent": "assets/sounds/effects/pressure-vent.mp3",
+    "cooling": "assets/sounds/effects/cooling.mp3",
+    "condensation": "assets/sounds/effects/condensation.mp3",
+    "elixir_collection": "assets/sounds/effects/elixir-collection.mp3",
+    "geyser_eruption": "assets/sounds/effects/geyser-eruption.mp3",
+    "level_complete": "assets/sounds/effects/level-complete.mp3"
   }
 }

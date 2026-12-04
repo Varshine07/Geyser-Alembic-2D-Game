@@ -40,6 +40,7 @@
         if (typeof saved.settings.musicVolume === 'number') this.audio.setMusicVolume(saved.settings.musicVolume);
         if (typeof saved.settings.muted === 'boolean') this.audio.muted = saved.settings.muted;
         if (typeof saved.settings.musicEnabled === 'boolean') this.audio.musicEnabled = saved.settings.musicEnabled;
+        if (typeof this.audio._syncMasterGains === 'function') this.audio._syncMasterGains();
       }
 
       this.engine = new ns.GameEngine(canvas, this.stateRef, this.particles, this.audio);
