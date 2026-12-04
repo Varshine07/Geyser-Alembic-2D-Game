@@ -138,6 +138,18 @@
         for (let i = 0; i < screenBoxes.length; i++) {
           const box = screenBoxes[i];
           if (Collision.pointInRect(pos.x, pos.y, box)) {
+            if (
+              state.gameState === Physics.GAME_STATES.LEVEL_SELECT &&
+              box.action === 'START_LEVEL' &&
+              engine &&
+              engine.worldMap
+            ) {
+              controller.audio.playClick();
+              engine.worldMap.triggerRegionLaunch(box.payload, (id) =>
+                controller.handleAction('START_LEVEL', id)
+              );
+              return;
+            }
             controller.handleAction(box.action, box.payload);
             return;
           }

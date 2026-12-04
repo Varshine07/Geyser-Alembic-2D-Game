@@ -8,6 +8,10 @@
   const HUD = ns.HUD || (typeof require === 'function' ? require('./hud.js') : null);
   const AerinCharacter = ns.AerinCharacter || (typeof require === 'function' ? require('./character.js') : null);
   const Machinery = ns.Machinery || (typeof require === 'function' ? require('./machinery.js') : null);
+  const WorldMapModule = ns.WorldMap
+    ? { WorldMap: ns.WorldMap, REGIONS: ns.WORLD_MAP_NODES }
+    : (typeof require === 'function' ? require('./worldmap.js') : null);
+  const WorldMap = WorldMapModule ? WorldMapModule.WorldMap : null;
 
   const LOGICAL_WIDTH = 1280;
   const LOGICAL_HEIGHT = 720;
@@ -21,12 +25,12 @@
     eternal: 'assets/backgrounds/eternal-geyser.png',
   };
 
-  const WORLD_MAP_NODES = [
-    { id: 1, x: 185, y: 445, accent: '#10b981', theme: 'emerald', region: 'Emerald Valley' },
-    { id: 2, x: 410, y: 265, accent: '#22d3ee', theme: 'crystal', region: 'Sapphire Depths' },
-    { id: 3, x: 640, y: 440, accent: '#f97316', theme: 'inferno', region: 'Caldera Ridge' },
-    { id: 4, x: 870, y: 260, accent: '#d97706', theme: 'works', region: 'Copper Vaults' },
-    { id: 5, x: 1085, y: 415, accent: '#facc15', theme: 'eternal', region: 'Sky Citadel' },
+  const WORLD_MAP_NODES = WorldMapModule && WorldMapModule.REGIONS ? WorldMapModule.REGIONS : [
+    { id: 1, x: 206, y: 446, accent: '#34d399', theme: 'emerald' },
+    { id: 2, x: 424, y: 282, accent: '#22d3ee', theme: 'crystal' },
+    { id: 3, x: 642, y: 444, accent: '#fb923c', theme: 'inferno' },
+    { id: 4, x: 868, y: 266, accent: '#fbbf24', theme: 'works' },
+    { id: 5, x: 1085, y: 392, accent: '#fde047', theme: 'eternal' },
   ];
 
   function loadImage(src) {
@@ -52,10 +56,11 @@
       boxes.push({ id: 'inst_play', action: 'START_CAMPAIGN', x: 440, y: 582, width: 190, height: 46 });
       boxes.push({ id: 'inst_back', action: 'OPEN_MENU', x: 650, y: 582, width: 190, height: 46 });
     } else if (gs === Physics.GAME_STATES.SETTINGS) {
-      boxes.push({ id: 'set_sfx', action: 'TOGGLE_MUTE', x: 450, y: 255, width: 380, height: 54 });
-      boxes.push({ id: 'set_music', action: 'TOGGLE_MUSIC', x: 450, y: 325, width: 380, height: 54 });
-      boxes.push({ id: 'set_shake', action: 'TOGGLE_SHAKE', x: 450, y: 395, width: 380, height: 54 });
-      boxes.push({ id: 'set_back', action: 'OPEN_MENU', x: 520, y: 486, width: 240, height: 48 });
+      boxes.push({ id: 'set_sfx', action: 'TOGGLE_MUTE', x: 450, y: 235, width: 380, height: 50 });
+      boxes.push({ id: 'set_music', action: 'TOGGLE_MUSIC', x: 450, y: 298, width: 380, height: 50 });
+      boxes.push({ id: 'set_shake', action: 'TOGGLE_SHAKE', x: 450, y: 361, width: 380, height: 50 });
+      boxes.push({ id: 'set_reset', action: 'RESET_PROGRESS', x: 450, y: 424, width: 380, height: 48 });
+      boxes.push({ id: 'set_back', action: 'OPEN_MENU', x: 520, y: 504, width: 240, height: 48 });
     } else if (gs === Physics.GAME_STATES.LEVEL_SELECT) {
       for (let i = 0; i < WORLD_MAP_NODES.length; i++) {
         const node = WORLD_MAP_NODES[i];
@@ -64,14 +69,14 @@
             id: `lvl_card_${node.id}`,
             action: 'START_LEVEL',
             payload: node.id,
-            x: node.x - 86,
-            y: node.y - 76,
-            width: 172,
-            height: 174,
+            x: node.x - 84,
+            y: node.y - 72,
+            width: 168,
+            height: 148,
           });
         }
       }
-      boxes.push({ id: 'lvl_back', action: 'OPEN_MENU', x: 540, y: 634, width: 200, height: 44 });
+      boxes.push({ id: 'lvl_back', action: 'OPEN_MENU', x: 540, y: 650, width: 200, height: 42 });
     } else if (gs === Physics.GAME_STATES.PAUSED) {
       boxes.push({ id: 'pause_resume', action: 'RESUME', x: 480, y: 265, width: 320, height: 52 });
       boxes.push({ id: 'pause_restart', action: 'RESTART', x: 480, y: 332, width: 320, height: 52 });
@@ -101,6 +106,7 @@
       this.particles = particleSystem;
       this.audio = audioEngine;
       this.aerin = AerinCharacter ? new AerinCharacter() : null;
+      this.worldMap = WorldMap ? new WorldMap() : null;
       this.rafId = null;
       this.lastTimestamp = 0;
       this.visualTime = 0;
@@ -171,6 +177,10 @@
 
       if (this.audio && typeof this.audio.updateAmbientMusic === 'function') {
         this.audio.updateAmbientMusic(dt, state.gameState);
+      }
+
+      if (state.gameState === Physics.GAME_STATES.LEVEL_SELECT && this.worldMap) {
+        this.worldMap.update(dt, this.stateRef.unlockedLevel, this.pointerX, this.pointerY);
       }
 
       if (state.gameState === Physics.GAME_STATES.PLAYING) {
@@ -244,11 +254,18 @@
           case 'level_complete':
           case 'game_victory':
             this.stateRef.unlockedLevel = Math.max(this.stateRef.unlockedLevel, state.unlockedLevel || 1);
+            this.stateRef.completedUpTo = Math.max(
+              this.stateRef.completedUpTo || 0,
+              ev.type === 'game_victory' ? Levels.TOTAL_LEVELS : state.currentLevel
+            );
             try {
               if (typeof localStorage !== 'undefined') {
                 localStorage.setItem(
                   'g1031_geyser_alembic_progress_v1',
-                  JSON.stringify({ unlockedLevel: this.stateRef.unlockedLevel })
+                  JSON.stringify({
+                    unlockedLevel: this.stateRef.unlockedLevel,
+                    completedUpTo: this.stateRef.completedUpTo,
+                  })
                 );
               }
             } catch (_) {}
@@ -572,171 +589,13 @@
     }
 
     renderWorldMap(ctx, unlockedLevel) {
-      // Full-screen Fantasy Kingdom Cartography Backdrop
-      const mapSky = ctx.createLinearGradient(0, 0, 1280, 720);
-      mapSky.addColorStop(0, '#0a1c30');
-      mapSky.addColorStop(0.5, '#13314d');
-      mapSky.addColorStop(1, '#0c182c');
-      ctx.fillStyle = mapSky;
-      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
-      // Painted sea currents & storybook continents
-      ctx.strokeStyle = 'rgba(92, 225, 230, 0.12)';
-      ctx.lineWidth = 2;
-      for (let w = 0; w < 6; w++) {
-        ctx.beginPath();
-        ctx.moveTo(40, 140 + w * 95);
-        ctx.quadraticCurveTo(420, 115 + w * 95, 840, 155 + w * 95);
-        ctx.quadraticCurveTo(1060, 175 + w * 95, 1240, 130 + w * 95);
-        ctx.stroke();
-      }
-
-      // Five geographic biome landmasses behind the nodes
-      [
-        [200, 430, 185, 145, 'rgba(16, 185, 129, 0.24)'],
-        [420, 275, 165, 135, 'rgba(34, 211, 238, 0.22)'],
-        [640, 435, 175, 140, 'rgba(249, 115, 22, 0.24)'],
-        [870, 265, 165, 135, 'rgba(217, 119, 6, 0.24)'],
-        [1075, 405, 175, 155, 'rgba(168, 85, 247, 0.28)'],
-      ].forEach(([lx, ly, rx, ry, col]) => {
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.ellipse(lx, ly, rx, ry, 0.1, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Ornate border frame
-      HUD.roundRect(ctx, 24, 20, 1232, 680, 18);
-      ctx.strokeStyle = '#d4a359';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fde68a';
-      ctx.font = 'bold 32px "Georgia", "Trebuchet MS", serif';
-      ctx.fillText('ATLAS OF THE GEYSER KINGDOM', 640, 68);
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = '14px "Trebuchet MS", sans-serif';
-      ctx.fillText(
-        `Choose a Discovered Basin (${unlockedLevel} / ${Levels.TOTAL_LEVELS} Unlocked)`,
-        640,
-        94
-      );
-      ctx.textAlign = 'left';
-
-      // Glowing magical ley-paths between destinations
-      for (let i = 0; i < WORLD_MAP_NODES.length - 1; i++) {
-        const a = WORLD_MAP_NODES[i];
-        const b = WORLD_MAP_NODES[i + 1];
-        const pathUnlocked = b.id <= unlockedLevel;
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.quadraticCurveTo((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - 55, b.x, b.y);
-        if (pathUnlocked) {
-          ctx.strokeStyle = '#fde047';
-          ctx.lineWidth = 4.5;
-          ctx.setLineDash([14, 9]);
-          ctx.lineDashOffset = -this.visualTime * 38;
-        } else {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-          ctx.lineWidth = 3;
-          ctx.setLineDash([6, 9]);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 5 Illustrated Portal Landmarks clipping the real painted level backgrounds!
-      WORLD_MAP_NODES.forEach((node) => {
-        const lvl = Levels.LEVELS.find((l) => l.id === node.id);
-        const unlocked = node.id <= unlockedLevel;
-        const hovered =
-          unlocked &&
-          Collision.pointInRect(this.pointerX, this.pointerY, {
-            x: node.x - 86,
-            y: node.y - 76,
-            width: 172,
-            height: 174,
-          });
-
-        ctx.save();
-        if (unlocked) {
-          const halo = ctx.createRadialGradient(node.x, node.y, 14, node.x, node.y, hovered ? 84 : 68);
-          halo.addColorStop(0, hovered ? 'rgba(253, 230, 138, 0.5)' : 'rgba(92, 225, 230, 0.3)');
-          halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = halo;
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, hovered ? 84 : 68, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Circular Portal Clipping the real painted world artwork
-        const portalR = hovered ? 56 : 52;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, portalR, 0, Math.PI * 2);
-        ctx.clip();
-        const bgImg = this.backgrounds[node.theme];
-        if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-          ctx.drawImage(bgImg, node.x - portalR * 1.4, node.y - portalR, portalR * 2.8, portalR * 2);
-        } else {
-          ctx.fillStyle = node.accent;
-          ctx.fillRect(node.x - portalR, node.y - portalR, portalR * 2, portalR * 2);
-        }
-        if (!unlocked) {
-          ctx.fillStyle = 'rgba(10, 16, 28, 0.76)';
-          ctx.fillRect(node.x - portalR, node.y - portalR, portalR * 2, portalR * 2);
-        }
-        ctx.restore();
-
-        // Ornate Gold/Stone Portal Ring
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, portalR, 0, Math.PI * 2);
-        ctx.strokeStyle = hovered ? '#fde68a' : unlocked ? node.accent : '#475569';
-        ctx.lineWidth = hovered ? 4.2 : 3.2;
-        ctx.stroke();
-
-        // Lock badge on locked basins
-        if (!unlocked) {
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = 'bold 12px Consolas, monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('LOCKED', node.x, node.y + 4);
-        }
-
-        // Scroll banner under landmark
-        HUD.roundRect(ctx, node.x - 86, node.y + 58, 172, 46, 8);
-        ctx.fillStyle = unlocked ? 'rgba(10, 20, 36, 0.94)' : 'rgba(15, 23, 42, 0.8)';
-        ctx.fill();
-        ctx.strokeStyle = hovered ? '#fde68a' : unlocked ? 'rgba(212, 163, 89, 0.7)' : 'rgba(100, 116, 139, 0.35)';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = unlocked ? '#fde68a' : '#64748b';
-        ctx.font = 'bold 12px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText(`${lvl.id}. ${lvl.name}`, node.x, node.y + 77, 158);
-        ctx.fillStyle = unlocked ? '#7dd3fc' : '#64748b';
-        ctx.font = 'bold 10px Consolas, monospace';
-        ctx.fillText(
-          unlocked
-            ? `${lvl.difficulty.toUpperCase()} | ${lvl.machines.length} ${lvl.machines.length === 1 ? 'RIG' : 'RIGS'}`
-            : 'LOCKED — CLEAR PREVIOUS',
-          node.x,
-          node.y + 94,
-          158
+      if (this.worldMap) {
+        const completedUpTo = Math.max(
+          this.stateRef.completedUpTo || 0,
+          Math.max(0, unlockedLevel - 1)
         );
-        ctx.restore();
-      });
-
-      // Aerin explorer marker beside highest unlocked region
-      const heroNode = WORLD_MAP_NODES[Math.min(unlockedLevel, WORLD_MAP_NODES.length) - 1];
-      if (this.aerin && heroNode) {
-        this.aerin.render(ctx, heroNode.x - 62, heroNode.y + 26, 0.78, 'IDLE');
+        this.worldMap.render(ctx, this, unlockedLevel, completedUpTo);
       }
-
-      this.drawButton(ctx, 540, 634, 200, 44, 'BACK TO MENU', false);
     }
 
     renderCinematicOpening(ctx) {
@@ -943,41 +802,50 @@
         this.drawButton(ctx, 440, 582, 190, 46, 'PLAY LEVEL 1', true);
         this.drawButton(ctx, 650, 582, 190, 46, 'BACK TO MENU', false);
       } else if (gs === Physics.GAME_STATES.SETTINGS) {
-        HUD.drawFantasyPanel(ctx, 360, 145, 560, 420, 20);
+        HUD.drawFantasyPanel(ctx, 360, 125, 560, 470, 20);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fde68a';
         ctx.font = 'bold 32px "Georgia", "Trebuchet MS", serif';
-        ctx.fillText('SETTINGS', 640, 208);
+        ctx.fillText('SETTINGS', 640, 188);
         ctx.textAlign = 'left';
 
         this.drawButton(
           ctx,
           450,
-          255,
+          235,
           380,
-          54,
+          50,
           `SOUND EFFECTS: ${this.audio && !this.audio.muted ? 'ON' : 'OFF'}`,
           !this.audio || !this.audio.muted
         );
         this.drawButton(
           ctx,
           450,
-          325,
+          298,
           380,
-          54,
+          50,
           `AMBIENT FANTASY MUSIC: ${this.audio && this.audio.musicEnabled ? 'ON' : 'OFF'}`,
           !this.audio || this.audio.musicEnabled
         );
         this.drawButton(
           ctx,
           450,
-          395,
+          361,
           380,
-          54,
+          50,
           `ERUPTION CAMERA SHAKE: ${this.shakeEnabled ? 'ON' : 'OFF'}`,
           this.shakeEnabled
         );
-        this.drawButton(ctx, 520, 486, 240, 48, 'BACK TO MENU', false);
+        this.drawButton(
+          ctx,
+          450,
+          424,
+          380,
+          48,
+          `RESET SAVED PROGRESS (${unlockedLevel}/5)`,
+          false
+        );
+        this.drawButton(ctx, 520, 504, 240, 48, 'BACK TO MENU', false);
       } else if (gs === Physics.GAME_STATES.LEVEL_SELECT) {
         this.renderWorldMap(ctx, unlockedLevel);
       } else if (gs === Physics.GAME_STATES.PAUSED) {

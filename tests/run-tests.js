@@ -287,6 +287,7 @@ test('GameController: pause, instant restart, and level unlock progression work 
 test('Engine & Controls: renders all screens and 5 levels with zero NaN and handles mouse/keyboard', () => {
   require('../src/character.js');
   require('../src/machinery.js');
+  require('../src/worldmap.js');
   const { GameEngine } = require('../src/engine.js');
   const { GameController } = require('../src/game.js');
   const HUD = require('../src/hud.js');
@@ -404,6 +405,15 @@ test('Engine & Controls: renders all screens and 5 levels with zero NaN and hand
   assert.strictEqual(ctrl.stateRef.state.machines[0].ventingActive, true, 'Clicking HUD VENT activates venting');
   listeners.mousedown({ clientX: 1232, clientY: 35 });
   assert.strictEqual(ctrl.stateRef.state.gameState, Physics.GAME_STATES.MENU, 'Clicking HUD MENU opens Main Menu');
+
+  // Verify WorldMap locks Regions > unlockedLevel and RESET_PROGRESS resets cleanly
+  const { WorldMap } = require('../src/worldmap.js');
+  const wm = new WorldMap();
+  const lockedBoxes = wm.getHitboxes(2).filter((b) => b.action === 'START_LEVEL');
+  assert.strictEqual(lockedBoxes.length, 2, 'Only unlocked regions 1..2 are clickable when unlockedLevel=2');
+  ctrl.handleAction('RESET_PROGRESS');
+  assert.strictEqual(ctrl.stateRef.unlockedLevel, 1, 'RESET_PROGRESS resets unlockedLevel to 1');
+  assert.strictEqual(ctrl.stateRef.completedUpTo, 0, 'RESET_PROGRESS resets completedUpTo to 0');
 
   assert.ok(strictCtx.calls.length > 500, 'Canvas rendering exercised thoroughly');
 });

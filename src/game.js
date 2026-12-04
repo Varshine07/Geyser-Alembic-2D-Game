@@ -19,14 +19,15 @@
       this.canvas = canvas;
       this.particles = new ParticleSystem();
       this.audio = new AudioEngine();
-      const savedUnlock = this.loadProgress();
+      const saved = this.loadProgress();
 
       this.stateRef = {
-        unlockedLevel: savedUnlock,
+        unlockedLevel: saved.unlockedLevel,
+        completedUpTo: saved.completedUpTo,
         state: Physics.createLevelState(1, {
           gameState: Physics.GAME_STATES.MENU,
           score: 0,
-          unlockedLevel: savedUnlock,
+          unlockedLevel: saved.unlockedLevel,
         }),
       };
 
@@ -41,12 +42,17 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed.unlockedLevel === 'number') {
-              return Math.max(1, Math.min(Levels.TOTAL_LEVELS, parsed.unlockedLevel));
+              const unlockedLevel = Math.max(1, Math.min(Levels.TOTAL_LEVELS, parsed.unlockedLevel));
+              const completedUpTo =
+                typeof parsed.completedUpTo === 'number'
+                  ? Math.max(0, Math.min(Levels.TOTAL_LEVELS, parsed.completedUpTo))
+                  : Math.max(0, unlockedLevel - 1);
+              return { unlockedLevel, completedUpTo };
             }
           }
         }
       } catch (_) {}
-      return 1;
+      return { unlockedLevel: 1, completedUpTo: 0 };
     }
 
     saveProgress() {
@@ -54,7 +60,10 @@
         if (typeof localStorage !== 'undefined') {
           localStorage.setItem(
             STORAGE_KEY,
-            JSON.stringify({ unlockedLevel: this.stateRef.unlockedLevel })
+            JSON.stringify({
+              unlockedLevel: this.stateRef.unlockedLevel,
+              completedUpTo: this.stateRef.completedUpTo || 0,
+            })
           );
         }
       } catch (_) {}
@@ -99,6 +108,7 @@
       const cur = this.stateRef.state;
       const next = Math.min(Levels.TOTAL_LEVELS, cur.currentLevel + 1);
       this.stateRef.unlockedLevel = Math.max(this.stateRef.unlockedLevel, next);
+      this.stateRef.completedUpTo = Math.max(this.stateRef.completedUpTo || 0, cur.currentLevel);
       this.saveProgress();
       this.startLevel(next, false);
     }
@@ -124,6 +134,9 @@
       this.saveProgress();
       this.engine.heldFlowDir = 0;
       cur.gameState = Physics.GAME_STATES.LEVEL_SELECT;
+      if (this.engine.worldMap) {
+        this.engine.worldMap.onOpen(this.stateRef.unlockedLevel);
+      }
     }
 
     handleAction(action, payload) {
@@ -184,6 +197,15 @@
           break;
         case 'TOGGLE_SHAKE':
           this.engine.shakeEnabled = !this.engine.shakeEnabled;
+          this.audio.playClick();
+          break;
+        case 'RESET_PROGRESS':
+          this.stateRef.unlockedLevel = 1;
+          this.stateRef.completedUpTo = 0;
+          this.stateRef.state.unlockedLevel = 1;
+          this.stateRef.state.score = 0;
+          this.saveProgress();
+          if (this.engine.worldMap) this.engine.worldMap.onOpen(1);
           this.audio.playClick();
           break;
         case 'SELECT_MACHINE':

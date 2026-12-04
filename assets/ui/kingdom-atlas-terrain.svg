@@ -1,0 +1,437 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <!-- Ocean & Atmospheric Depth Gradients -->
+    <radialGradient id="oceanDeep" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#144568"/>
+      <stop offset="48%" stop-color="#0c2b47"/>
+      <stop offset="100%" stop-color="#051221"/>
+    </radialGradient>
+    <radialGradient id="shelfGlow" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="70%" stop-color="#0ea5e9" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Soft Shadow & Glow Filters -->
+    <filter id="landDrop" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#020a14" flood-opacity="0.72"/>
+    </filter>
+    <filter id="softFeather" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="glowAmber" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowCyan" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Continuous Continent Base & Biome Wash Gradients -->
+    <linearGradient id="continentBase" x1="0.05" y1="0.2" x2="0.95" y2="0.85">
+      <stop offset="0%" stop-color="#214d36"/>
+      <stop offset="28%" stop-color="#27474e"/>
+      <stop offset="52%" stop-color="#3b261d"/>
+      <stop offset="76%" stop-color="#453629"/>
+      <stop offset="100%" stop-color="#2e204b"/>
+    </linearGradient>
+    <linearGradient id="cliffWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5c4734"/>
+      <stop offset="55%" stop-color="#3a291f"/>
+      <stop offset="100%" stop-color="#1d1410"/>
+    </linearGradient>
+
+    <!-- Soft Biome Terrain Gradients -->
+    <radialGradient id="biomeEmerald" cx="48%" cy="46%" r="56%">
+      <stop offset="0%" stop-color="#3f8f54"/>
+      <stop offset="55%" stop-color="#22633b"/>
+      <stop offset="100%" stop-color="#17472c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="biomeCrystal" cx="50%" cy="48%" r="55%">
+      <stop offset="0%" stop-color="#355d7e"/>
+      <stop offset="58%" stop-color="#223e5e"/>
+      <stop offset="100%" stop-color="#182b44" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="biomeInferno" cx="50%" cy="48%" r="55%">
+      <stop offset="0%" stop-color="#6e2715"/>
+      <stop offset="55%" stop-color="#44160d"/>
+      <stop offset="100%" stop-color="#290d08" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="biomeWorks" cx="50%" cy="48%" r="55%">
+      <stop offset="0%" stop-color="#705136"/>
+      <stop offset="55%" stop-color="#473324"/>
+      <stop offset="100%" stop-color="#2d2018" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="biomeEternal" cx="50%" cy="46%" r="56%">
+      <stop offset="0%" stop-color="#5a3494"/>
+      <stop offset="55%" stop-color="#341e66"/>
+      <stop offset="100%" stop-color="#201342" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Water, Lava & Metallic Gradients -->
+    <linearGradient id="waterfallStream" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="50%" stop-color="#67e8f9"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="riverFlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="50%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="mtnSun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="mtnShadow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#273549"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="snowCap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+    <linearGradient id="lavaRiver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="copperDome" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#78350f"/>
+      <stop offset="35%" stop-color="#f59e0b"/>
+      <stop offset="68%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+    <linearGradient id="bronzeWall" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="40%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="goldMarble" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="32%" stop-color="#fde68a"/>
+      <stop offset="68%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="ivoryStone" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6d5c8e"/>
+      <stop offset="38%" stop-color="#e9d5ff"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ======================================================================= -->
+  <!-- 1. DEEP SAPPHIRE CARTOGRAPHY OCEAN & NAUTICAL RHUMB LINES               -->
+  <!-- ======================================================================= -->
+  <rect width="1280" height="720" fill="url(#oceanDeep)"/>
+  <rect width="1280" height="720" fill="url(#shelfGlow)"/>
+
+  <!-- Subtle Cartographic Rhumb Lines & Latitude/Longitude Arcs -->
+  <g stroke="#5ce1e6" stroke-opacity="0.08" stroke-width="1" fill="none">
+    <line x1="88" y1="608" x2="1280" y2="120"/>
+    <line x1="88" y1="608" x2="1280" y2="390"/>
+    <line x1="88" y1="608" x2="1280" y2="608"/>
+    <line x1="88" y1="608" x2="720" y2="0"/>
+    <line x1="88" y1="608" x2="290" y2="0"/>
+    <path d="M0 108 Q640 82 1280 108" stroke-dasharray="6 10"/>
+    <path d="M0 620 Q640 650 1280 620" stroke-dasharray="6 10"/>
+    <ellipse cx="640" cy="364" rx="590" ry="276" stroke-dasharray="12 10"/>
+  </g>
+
+  <!-- Stylized Cartographic Ocean Swells -->
+  <g fill="none" stroke="#7dd3fc" stroke-opacity="0.14" stroke-width="1.6" stroke-linecap="round">
+    <path d="M52 162 Q90 152 128 162 M74 172 Q102 164 132 172"/>
+    <path d="M1110 156 Q1152 146 1192 156 M1134 166 Q1166 158 1198 166"/>
+    <path d="M475 612 Q518 602 556 612 M715 614 Q756 604 794 614"/>
+    <path d="M1140 538 Q1185 526 1226 538"/>
+  </g>
+
+  <!-- Coastal Turquoise Reef Shelf + Soft Foam Ring -->
+  <path d="M74 446 C62 358, 118 282, 224 256 C288 240, 314 156, 424 134 C514 116, 566 184, 642 222 C718 260, 756 142, 872 138 C980 134, 1028 214, 1106 242 C1198 276, 1228 386, 1184 476 C1138 566, 1018 578, 922 534 C838 494, 766 576, 648 588 C538 598, 464 522, 376 536 C280 552, 92 566, 74 446 Z"
+        fill="#0e7490" fill-opacity="0.32" stroke="#67e8f9" stroke-opacity="0.28" stroke-width="2.5"/>
+  <path d="M90 444 C82 364, 134 294, 232 274 C294 260, 322 174, 422 152 C508 134, 558 198, 636 234 C710 268, 760 158, 868 156 C968 154, 1014 226, 1090 254 C1178 286, 1208 388, 1166 470 C1122 552, 1014 562, 924 518 C842 478, 766 558, 648 570 C542 578, 468 506, 382 522 C288 538, 106 548, 90 444 Z"
+        fill="none" stroke="#e0f2fe" stroke-opacity="0.24" stroke-width="2" stroke-dasharray="14 8"/>
+
+  <!-- Small Outer Archipelagos & Sea Stacks -->
+  <g stroke="#d4a359" stroke-opacity="0.55" stroke-width="1.5">
+    <path d="M96 248 Q114 228 136 244 Q124 264 98 258 Z" fill="#234f38"/>
+    <path d="M352 562 Q376 544 402 558 Q386 578 356 572 Z" fill="#2b4536"/>
+    <path d="M962 562 Q992 544 1020 560 Q1004 580 966 574 Z" fill="#32234d"/>
+    <path d="M1192 232 Q1214 216 1230 234 Q1214 250 1192 242 Z" fill="#3a2859"/>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- 2. MAIN ILLUSTRATED CONTINENT WITH 3D ELEVATED COASTAL CLIFF SKIRT      -->
+  <!-- ======================================================================= -->
+  <g filter="url(#landDrop)">
+    <!-- 3D Cliff Skirt beneath Southern Shorelines -->
+    <path d="M104 456 C118 552, 290 544, 384 526 C468 510, 544 580, 650 572 C764 564, 844 480, 926 520 C1012 564, 1116 556, 1156 480 L1164 462 C1122 536, 1016 542, 928 498 C846 458, 766 540, 652 548 C546 556, 470 488, 386 504 C292 522, 120 528, 102 436 Z"
+          fill="url(#cliffWall)"/>
+    <!-- Main Continent Landmass -->
+    <path d="M102 440 C96 364, 148 300, 236 282 C298 270, 326 186, 418 166 C504 148, 548 212, 626 246 C698 278, 760 170, 864 168 C962 166, 1004 234, 1076 262 C1164 296, 1196 390, 1156 466 C1116 542, 1012 550, 926 506 C844 466, 764 550, 650 558 C544 566, 468 496, 384 512 C290 530, 116 540, 102 440 Z"
+          fill="url(#continentBase)" stroke="#e7c37c" stroke-width="2.6"/>
+  </g>
+
+  <!-- Seamless Feathered Biome Color Washes (Zero Hard Geometric Blobs!) -->
+  <g filter="url(#softFeather)">
+    <ellipse cx="220" cy="422" rx="135" ry="118" fill="url(#biomeEmerald)"/>
+    <ellipse cx="428" cy="276" rx="130" ry="112" fill="url(#biomeCrystal)"/>
+    <ellipse cx="645" cy="442" rx="145" ry="115" fill="url(#biomeInferno)"/>
+    <ellipse cx="868" cy="264" rx="132" ry="105" fill="url(#biomeWorks)"/>
+    <ellipse cx="1078" cy="390" rx="126" ry="120" fill="url(#biomeEternal)"/>
+  </g>
+
+  <!-- Subtle Terrain Contour & Elevation Lines across Continent -->
+  <g fill="none" stroke="#fef3c7" stroke-opacity="0.11" stroke-width="1.2">
+    <path d="M135 452 C148 372, 224 340, 304 366"/>
+    <path d="M334 298 C355 215, 488 212, 514 296"/>
+    <path d="M532 454 C562 370, 725 372, 756 460"/>
+    <path d="M770 282 C796 206, 944 206, 962 292"/>
+    <path d="M994 402 C1018 320, 1140 318, 1154 416"/>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- 3. ILLUSTRATED GEOGRAPHICAL ROADS, PASSES & ANCIENT VIADUCTS            -->
+  <!-- ======================================================================= -->
+  <!-- Road 1 -> 2: Winding Emerald Forest & Foothill Stone Road -->
+  <path d="M214 434 C258 398, 294 358, 356 322 C376 310, 396 300, 412 292"
+        fill="none" stroke="#1e293b" stroke-width="13" stroke-linecap="round"/>
+  <path d="M214 434 C258 398, 294 358, 356 322 C376 310, 396 300, 412 292"
+        fill="none" stroke="#92400e" stroke-width="9" stroke-linecap="round"/>
+  <path d="M214 434 C258 398, 294 358, 356 322 C376 310, 396 300, 412 292"
+        fill="none" stroke="#d97706" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>
+
+  <!-- Road 2 -> 3: Carved Subterranean Cavern Trail & Basalt Switchback -->
+  <path d="M446 296 C504 334, 548 372, 608 424"
+        fill="none" stroke="#0f172a" stroke-width="14" stroke-linecap="round"/>
+  <path d="M446 296 C504 334, 548 372, 608 424"
+        fill="none" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+  <path d="M446 296 C504 334, 548 372, 608 424"
+        fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="7 8" stroke-linecap="round"/>
+
+  <!-- Road 3 -> 4: Arched Copper & Stone Ravine Viaduct -->
+  <path d="M674 422 C734 384, 790 340, 846 286"
+        fill="none" stroke="#29150b" stroke-width="15" stroke-linecap="round"/>
+  <path d="M674 422 C734 384, 790 340, 846 286"
+        fill="none" stroke="#78350f" stroke-width="10" stroke-linecap="round"/>
+  <path d="M674 422 C734 384, 790 340, 846 286"
+        fill="none" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Viaduct Support Pillars -->
+  <g fill="#451a03" stroke="#92400e" stroke-width="1.2">
+    <rect x="720" y="392" width="8" height="22" rx="2"/>
+    <rect x="758" y="362" width="8" height="24" rx="2"/>
+    <rect x="796" y="330" width="8" height="22" rx="2"/>
+  </g>
+
+  <!-- Road 4 -> 5: Royal Marble & Gilded Sky-Bridge -->
+  <path d="M894 278 C954 316, 1002 350, 1054 380"
+        fill="none" stroke="#2e1065" stroke-width="14" stroke-linecap="round"/>
+  <path d="M894 278 C954 316, 1002 350, 1054 380"
+        fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round"/>
+  <path d="M894 278 C954 316, 1002 350, 1054 380"
+        fill="none" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- ======================================================================= -->
+  <!-- REGION 1: EMERALD SPRINGS (Cliffs, Waterfalls, Bridge, Sculpted Trees)  -->
+  <!-- ======================================================================= -->
+  <!-- Sculpted Mossy Waterfall Cliffs -->
+  <path d="M138 334 L164 286 L204 272 L248 284 L282 328 L250 350 L166 348 Z"
+        fill="#2e4a38" stroke="#0f291a" stroke-width="2"/>
+  <path d="M164 286 L204 272 L236 288 L208 320 L164 316 Z" fill="#4d7c4f"/>
+  <path d="M142 332 Q178 294 218 286 Q256 292 280 326 Q244 306 204 304 Q166 308 142 332 Z" fill="#22c55e" fill-opacity="0.72"/>
+
+  <!-- Twin Cascading Waterfalls with Splash Pool -->
+  <path d="M196 296 Q192 324 195 348 L210 348 Q208 324 212 296 Z" fill="url(#waterfallStream)"/>
+  <path d="M222 302 Q220 326 222 348 L234 348 Q232 326 234 302 Z" fill="url(#waterfallStream)" opacity="0.9"/>
+  <ellipse cx="212" cy="350" rx="28" ry="10" fill="#bae6fd" fill-opacity="0.6"/>
+
+  <!-- Winding Emerald River -->
+  <path d="M214 352 C226 386, 180 422, 206 462 C228 496, 266 508, 304 528"
+        fill="none" stroke="#0c4a6e" stroke-width="19" stroke-linecap="round"/>
+  <path d="M214 352 C226 386, 180 422, 206 462 C228 496, 266 508, 304 528"
+        fill="none" stroke="url(#riverFlow)" stroke-width="13" stroke-linecap="round"/>
+  <path d="M214 356 C224 388, 184 422, 208 460 C226 488, 258 502, 294 522"
+        fill="none" stroke="#e0f2fe" stroke-opacity="0.55" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Arched Cobblestone River Bridge -->
+  <path d="M174 424 Q202 406 230 424 L230 438 Q202 424 174 438 Z" fill="#b45309" stroke="#29150b" stroke-width="1.8"/>
+  <path d="M176 424 Q202 409 228 424" fill="none" stroke="#fde68a" stroke-opacity="0.7" stroke-width="2"/>
+
+  <!-- Ancient Ruined Moss Pillars -->
+  <g fill="#64748b" stroke="#1e293b" stroke-width="1.4">
+    <rect x="242" y="382" width="10" height="28" rx="2"/>
+    <rect x="260" y="390" width="9" height="20" rx="2"/>
+    <rect x="136" y="458" width="10" height="24" rx="2"/>
+  </g>
+
+  <!-- Painterly Scalloped Tree Canopies (Multi-tone highlights & depth, not plain circles!) -->
+  <g stroke="#062914" stroke-width="1.4">
+    <!-- West Grove -->
+    <path d="M122 418 C114 396, 130 374, 150 376 C158 358, 184 360, 188 380 C200 388, 194 414, 174 420 C156 426, 128 428, 122 418 Z" fill="#14532d"/>
+    <path d="M128 408 C124 392, 138 378, 154 380 C162 366, 180 370, 182 386 C172 402, 146 410, 128 408 Z" fill="#22c55e" fill-opacity="0.75"/>
+    <!-- East Grove -->
+    <path d="M258 382 C252 364, 266 348, 282 350 C292 336, 314 340, 316 358 C326 368, 320 390, 300 394 C282 398, 264 392, 258 382 Z" fill="#14532d"/>
+    <path d="M266 374 C264 360, 276 350, 290 352 C296 342, 310 348, 310 362 C298 374, 278 378, 266 374 Z" fill="#4ade80" fill-opacity="0.65"/>
+    <!-- South Grove -->
+    <path d="M142 492 C136 474, 152 458, 170 460 C178 448, 198 452, 200 470 C208 482, 200 500, 180 502 C162 504, 148 500, 142 492 Z" fill="#166534"/>
+    <path d="M150 484 C148 470, 160 462, 174 464 C180 456, 192 462, 192 474 C180 484, 160 488, 150 484 Z" fill="#22c55e" fill-opacity="0.7"/>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- REGION 2: CRYSTAL CAVERNS (Faceted Snow Peaks, Glowing Cavern, Lake)    -->
+  <!-- ======================================================================= -->
+  <!-- Rear Mountain Range with Sunlit & Shadowed Ridges -->
+  <g stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round">
+    <!-- Left Peak -->
+    <polygon points="318,274 374,174 388,274" fill="url(#mtnSun)"/>
+    <polygon points="374,174 432,274 388,274" fill="url(#mtnShadow)"/>
+    <polygon points="354,210 374,174 394,208 382,202 372,216 364,204" fill="url(#snowCap)" stroke="none"/>
+
+    <!-- Center Grand Peak -->
+    <polygon points="372,276 438,150 454,276" fill="url(#mtnSun)"/>
+    <polygon points="438,150 512,276 454,276" fill="url(#mtnShadow)"/>
+    <polygon points="410,202 438,150 468,200 454,192 442,210 428,194" fill="url(#snowCap)" stroke="none"/>
+
+    <!-- Right Spur -->
+    <polygon points="464,282 506,192 518,282" fill="url(#mtnSun)"/>
+    <polygon points="506,192 548,282 518,282" fill="url(#mtnShadow)"/>
+    <polygon points="492,220 506,192 522,220 510,214" fill="url(#snowCap)" stroke="none"/>
+  </g>
+
+  <!-- Carved Glowing Crystal Cavern Mouth -->
+  <path d="M380 308 L384 256 C394 234, 412 224, 428 224 C446 224, 464 234, 472 256 L476 308 Z"
+        fill="#051c2e" stroke="#67e8f9" stroke-width="2.4"/>
+  <path d="M394 306 L396 264 Q428 240 460 264 L462 306 Z" fill="#083344"/>
+
+  <!-- Shimmering Turquoise Alpine Lake -->
+  <path d="M356 326 C372 308, 478 308, 494 328 C504 348, 468 362, 424 360 C380 360, 344 346, 356 326 Z"
+        fill="#0e7490" stroke="#67e8f9" stroke-width="1.8"/>
+  <path d="M378 326 C398 316, 456 316, 472 328 C462 340, 396 342, 378 326 Z"
+        fill="#22d3ee" fill-opacity="0.45"/>
+
+  <!-- Faceted Glowing Crystal Spires (With light & shadow planes) -->
+  <g filter="url(#glowCyan)">
+    <polygon points="348,312 360,256 368,312" fill="#22d3ee"/>
+    <polygon points="360,256 374,312 368,312" fill="#0891b2"/>
+    <polygon points="364,314 378,274 386,314" fill="#a855f7"/>
+
+    <polygon points="472,314 486,252 496,314" fill="#c084fc"/>
+    <polygon points="486,252 504,314 496,314" fill="#7e22ce"/>
+    <polygon points="494,318 510,278 520,318" fill="#38bdf8"/>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- REGION 3: INFERNO BASIN (Ribbed Volcanic Caldera, Magma Rivers, Crags)  -->
+  <!-- ======================================================================= -->
+  <!-- Secondary Obsidian Cinder Cone & Basalt Ridge -->
+  <polygon points="694,462 730,378 742,462" fill="#451a03" stroke="#0c0503" stroke-width="1.8"/>
+  <polygon points="730,378 770,462 742,462" fill="#1c0a04" stroke="#0c0503" stroke-width="1.8"/>
+  <polygon points="528,458 558,392 586,458" fill="#3b130b" stroke="#0c0503" stroke-width="1.8"/>
+
+  <!-- Main Volcanic Mountain Mass (Left sunlit face / Right shadowed face) -->
+  <path d="M554 468 L612 354 L670 354 L728 468 Q640 482 554 468 Z" fill="#2a0e07" stroke="#0c0503" stroke-width="2.2"/>
+  <path d="M554 468 L612 354 L636 360 L620 472 Z" fill="#4a190d"/>
+  <!-- Basalt Ribs -->
+  <path d="M582 464 L618 372 M698 462 L664 374" stroke="#180603" stroke-width="2.2"/>
+
+  <!-- Incandescent Caldera Rim -->
+  <ellipse cx="641" cy="356" rx="30" ry="10" fill="#b91c1c" stroke="#fdba74" stroke-width="1.6"/>
+  <ellipse cx="641" cy="355" rx="19" ry="6" fill="#fde047" filter="url(#glowAmber)"/>
+
+  <!-- Branching Glowing Magma Rivers -->
+  <g filter="url(#glowAmber)" fill="none" stroke-linecap="round">
+    <path d="M641 362 C632 398, 672 422, 650 462 C628 498, 658 526, 642 556" stroke="#c2410c" stroke-width="13"/>
+    <path d="M641 362 C632 398, 672 422, 650 462 C628 498, 658 526, 642 556" stroke="url(#lavaRiver)" stroke-width="6"/>
+    <path d="M654 452 C692 464, 720 486, 744 522" stroke="#ea580c" stroke-width="7"/>
+    <path d="M654 452 C692 464, 720 486, 744 522" stroke="#fef08a" stroke-width="2.5"/>
+    <path d="M622 408 C596 428, 578 456, 566 492" stroke="#f97316" stroke-width="5"/>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- REGION 4: FORGOTTEN ALCHEMY WORKS (Steampunk Towers, Domes & Aqueducts) -->
+  <!-- ======================================================================= -->
+  <!-- Terraced Masonry Bastion Base -->
+  <path d="M776 306 L792 268 L948 268 L964 306 Z" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+  <path d="M792 284 L948 284" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.5"/>
+
+  <!-- Left Riveted Stone Clocktower -->
+  <rect x="802" y="210" width="44" height="72" rx="3" fill="url(#bronzeWall)" stroke="#0f172a" stroke-width="2"/>
+  <polygon points="796,210 824,176 852,210" fill="url(#copperDome)" stroke="#1c0d04" stroke-width="2"/>
+  <circle cx="824" cy="230" r="9" fill="#0f172a" stroke="#fbbf24" stroke-width="1.8"/>
+
+  <!-- Right Grand Copper Alembic Foundry Dome -->
+  <rect x="876" y="198" width="56" height="84" rx="4" fill="url(#copperDome)" stroke="#1c0d04" stroke-width="2"/>
+  <path d="M874 198 C876 164, 932 164, 934 198 Z" fill="url(#copperDome)" stroke="#1c0d04" stroke-width="2"/>
+  <!-- Copper Chimney Stacks -->
+  <rect x="936" y="176" width="12" height="48" fill="#451a03" stroke="#0c0503" stroke-width="1.6"/>
+  <rect x="934" y="172" width="16" height="6" fill="#d97706" stroke="#0c0503" stroke-width="1.4"/>
+
+  <!-- Glowing Amber Foundry Arch Windows -->
+  <g fill="#fde047" filter="url(#glowAmber)">
+    <path d="M816 270 L816 254 Q824 246 832 254 L832 270 Z"/>
+    <path d="M888 268 L888 248 Q898 238 908 248 L908 268 Z"/>
+    <path d="M914 268 L914 252 Q920 245 926 252 L926 268 Z"/>
+  </g>
+
+  <!-- Overhead Brass Steam Mains Connecting Towers -->
+  <path d="M846 232 L876 232" stroke="#f59e0b" stroke-width="8"/>
+  <path d="M846 232 L876 232" stroke="#fef3c7" stroke-opacity="0.55" stroke-width="2"/>
+  <path d="M776 254 L802 254 M932 250 L962 250" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- ======================================================================= -->
+  <!-- REGION 5: THE ETERNAL GEYSER (Marble Citadel, Colonnade, Sky-Falls)    -->
+  <!-- ======================================================================= -->
+  <!-- Stepped Marble Cliffs & Waterfalls -->
+  <path d="M998 378 L1018 336 L1148 336 L1166 378 Z" fill="#312e81" stroke="#c4b5fd" stroke-opacity="0.5" stroke-width="1.5"/>
+  <path d="M1006 378 Q1002 424 1006 468 L1018 468 Q1016 424 1020 378 Z" fill="url(#waterfallStream)" opacity="0.88"/>
+  <path d="M1148 378 Q1146 426 1148 470 L1160 470 Q1158 426 1160 378 Z" fill="url(#waterfallStream)" opacity="0.88"/>
+
+  <!-- Ornate Gilded Royal Citadel Sanctuary -->
+  <!-- Back Wing Towers -->
+  <rect x="1024" y="280" width="24" height="60" fill="url(#ivoryStone)" stroke="#2e1065" stroke-width="1.6"/>
+  <polygon points="1020,280 1036,252 1052,280" fill="url(#goldMarble)" stroke="#451a03" stroke-width="1.6"/>
+  <rect x="1120" y="280" width="24" height="60" fill="url(#ivoryStone)" stroke="#2e1065" stroke-width="1.6"/>
+  <polygon points="1116,280 1132,252 1148,280" fill="url(#goldMarble)" stroke="#451a03" stroke-width="1.6"/>
+
+  <!-- Central Grand Temple Dome & Fluted Colonnade -->
+  <rect x="1044" y="276" width="80" height="64" rx="3" fill="url(#ivoryStone)" stroke="#fde68a" stroke-width="1.8"/>
+  <path d="M1040 276 C1046 232, 1122 232, 1128 276 Z" fill="url(#goldMarble)" stroke="#451a03" stroke-width="2"/>
+  <polygon points="1084,224 1078,242 1090,242" fill="#fef08a"/>
+  <!-- Fluted Marble Columns & Lit Sanctum Doorway -->
+  <g fill="#fef3c7" stroke="#4c1d95" stroke-width="1.1">
+    <rect x="1050" y="284" width="9" height="50" rx="1"/>
+    <rect x="1065" y="284" width="9" height="50" rx="1"/>
+    <rect x="1094" y="284" width="9" height="50" rx="1"/>
+    <rect x="1109" y="284" width="9" height="50" rx="1"/>
+  </g>
+  <path d="M1077 336 L1077 302 Q1084 292 1091 302 L1091 336 Z" fill="#fef08a" filter="url(#glowAmber)"/>
+
+  <!-- Eternal Geyser Radiant Rune Pool -->
+  <ellipse cx="1085" cy="396" rx="48" ry="20" fill="#4c1d95" stroke="#fde047" stroke-width="2.2"/>
+  <ellipse cx="1085" cy="394" rx="28" ry="11" fill="#a855f7"/>
+  <ellipse cx="1085" cy="392" rx="14" ry="5" fill="#fef08a" filter="url(#glowAmber)"/>
+
+  <!-- ======================================================================= -->
+  <!-- 4. ORNATE CARTOGRAPHIC COMPASS ROSE (Lower-Left Ocean)                  -->
+  <!-- ======================================================================= -->
+  <g transform="translate(86, 610)" opacity="0.88">
+    <circle cx="0" cy="0" r="34" fill="#071526" stroke="#d4a359" stroke-width="2"/>
+    <circle cx="0" cy="0" r="27" fill="none" stroke="#5ce1e6" stroke-opacity="0.45" stroke-width="1"/>
+    <polygon points="0,-29 5,-6 0,-10 -5,-6" fill="#fde047"/>
+    <polygon points="0,29 5,6 0,10 -5,6" fill="#94a3b8"/>
+    <polygon points="-29,0 -6,-5 -10,0 -6,5" fill="#94a3b8"/>
+    <polygon points="29,0 6,-5 10,0 6,5" fill="#94a3b8"/>
+    <polygon points="-16,-16 -3,-5 -5,-3" fill="#d4a359"/>
+    <polygon points="16,-16 3,-5 5,-3" fill="#d4a359"/>
+    <polygon points="-16,16 -3,5 -5,3" fill="#d4a359"/>
+    <polygon points="16,16 3,5 5,3" fill="#d4a359"/>
+    <circle cx="0" cy="0" r="4" fill="#fde68a" stroke="#451a03" stroke-width="1"/>
+  </g>
+</svg>
